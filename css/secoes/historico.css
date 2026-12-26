@@ -1,0 +1,63 @@
+/* Histórico de vendas: só o que a base não resolve. */
+
+/* --- Lista --- */
+.historico-cliente {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e2) var(--e4);
+  padding: var(--e2) var(--e2) var(--e2) var(--e4); background: var(--elevado); border-radius: var(--raio);
+}
+
+/* Onde cabe, os totais ficam em uma linha só, para a lista aparecer sem rolar. */
+.historico-totais { display: grid; gap: var(--e3) var(--e6); }
+.historico-totais > .apoio { grid-column: 1 / -1; }
+@media (min-width: 1200px) {
+  .historico-totais { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+}
+@media (max-width: 719px) {
+  .historico-totais .faixa { grid-template-columns: repeat(3, auto); }
+  .historico-totais .faixa > .faixa__item:nth-child(n) { grid-column: auto; padding: var(--e2) 0 var(--e2) var(--e3); }
+  .historico-totais .faixa > .faixa__item:first-child { padding-left: 0; }
+  .historico-totais .faixa__valor { font-size: 1.125rem; }
+}
+
+/* O texto que não couber no campo termina em reticências. */
+.historico-barra .entrada, .historico-lista .tabela__ordem .entrada { text-overflow: ellipsis; }
+
+.historico-lista .tabela__principal .selo { margin-top: var(--e1); }
+
+/* Entre o celular e o computador não cabem as sete colunas, e a cortada seria a
+   do total. Pagamento e vendedor continuam nos filtros e na tela da venda. */
+@media (min-width: 720px) and (max-width: 1199px) {
+  .historico-lista tr > :is(:nth-child(5), :nth-child(6)) { display: none; }
+}
+
+/* No celular cada venda ocupa três linhas: número e total, itens, data e
+   cliente. São valores que se explicam sozinhos, então saem os títulos. */
+@media (max-width: 719px) {
+  .historico-sem-cliente { display: none; }
+  .historico-lista tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--e3); }
+  .historico-lista tbody tr > [data-titulo]::before { content: none; }
+  .historico-lista tbody tr > .tabela__principal { grid-area: 1 / 1 / 2 / 3; }
+  .historico-lista tbody tr > [data-titulo='Total'] { grid-area: 1 / 3; font-weight: 550; }
+  .historico-lista tbody tr > [data-titulo='Itens'] { grid-area: 2 / 1 / 3 / -1; }
+  .historico-lista tbody tr > [data-titulo='Data'] { grid-area: 3 / 1; }
+  .historico-lista tbody tr > [data-titulo='Cliente'] { grid-area: 3 / 2 / 4 / -1; }
+  .historico-lista tbody tr > :is([data-titulo='Data'], [data-titulo='Cliente']) { color: var(--tinta-2); font-size: var(--texto-p); }
+}
+
+/* --- Detalhe --- */
+.historico-cabeca { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--e4); }
+.historico-numero { font-size: var(--texto-xg); }
+@media (max-width: 719px) {
+  .historico-acoes { display: grid; width: 100%; }
+}
+
+.historico-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--e4); margin-top: var(--e4); padding-top: var(--e4); border-top: 1px solid var(--linha); }
+.historico-dados__inteiro { grid-column: 1 / -1; }
+.historico-dados dt { font-size: var(--texto-p); color: var(--tinta-2); }
+
+.lista > .historico-pagamento { align-items: flex-start; min-height: 0; padding-block: var(--e3); }
+.historico-pagamento .linha { margin-top: var(--e1); }
+.historico-fora-da-conta { margin-top: var(--e4); }
+
+/* --- Cancelamento --- */
+.historico-consequencias .icone { color: var(--tinta-2); }

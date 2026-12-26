@@ -1,0 +1,126 @@
+/* ==========================================================================
+   Seção Nova venda
+   Computador (1040 px ou mais): itens à esquerda, fechamento preso à direita.
+   Celular: uma coluna, com o total e o botão na barra de baixo.
+   ========================================================================== */
+
+/* --- Busca: o campo mais usado do sistema, por isso maior que os outros. O
+   rótulo some da vista, mas o leitor de tela o lê. --- */
+.venda-busca .campo__rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.venda-busca .entrada { min-height: 52px; font-size: var(--texto-g); padding-left: 48px; }
+.venda-busca .buscador__campo > .icone { left: var(--e4); }
+
+/* --- Itens --- */
+.venda-itens { container-type: inline-size; }
+.venda-item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--e2); align-items: center;
+  grid-template-areas: 'nome nome total total' 'quantidade mudar mudar remover' 'ajustes ajustes ajustes ajustes';
+  padding: var(--e3) var(--e4); border-bottom: 1px solid var(--linha);
+}
+.venda-item__nome { grid-area: nome; min-width: 0; }
+.venda-item__nome .forte { line-height: 1.35; }
+.venda-item__total { grid-area: total; align-self: start; font-weight: 650; font-size: var(--texto-g); line-height: 1.3; }
+.venda-item > .quantidade { grid-area: quantidade; }
+.venda-item > .quantidade .entrada { width: 48px; }
+.venda-item__mudar { grid-area: mudar; justify-self: start; max-width: 100%; gap: 6px; padding: 0 var(--e1); color: var(--tinta); font-size: var(--texto-p); }
+.venda-item__mudar .icone { color: var(--tinta-2); }
+.venda-item__remover { grid-area: remover; margin-right: calc(-1 * var(--e2)); }
+.venda-item__aviso { grid-column: 1 / -1; font-size: var(--texto-p); }
+
+.venda-item__ajustes { grid-area: ajustes; display: none; gap: var(--e2) var(--e4); }
+.venda-item--aberto .venda-item__ajustes { display: grid; }
+.venda-item__campo { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--e2); align-items: center; }
+
+/* Com espaço, preço e desconto ficam sempre à vista, na linha da quantidade. */
+@container (min-width: 590px) {
+  .venda-item { grid-template-areas: 'nome nome total remover' 'quantidade ajustes ajustes ajustes'; }
+  .venda-item__total { align-self: center; }
+  .venda-item__mudar, .venda-item__resumo { display: none; }
+  .venda-item__ajustes, .venda-item--aberto .venda-item__ajustes { display: flex; justify-content: flex-end; }
+  .venda-item__campo { display: flex; }
+  .venda-item__campo > .entrada-com-sinal { width: 126px; }
+  .venda-item__campo > .venda-desconto { width: 172px; }
+}
+
+.venda-itens__pe { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e1) var(--e2) var(--e1) var(--e4); }
+.venda-atalhos { display: block; margin-top: var(--e2); font-size: var(--texto-p); }
+
+/* --- Desconto: o botão já diz R$ ou %, então o campo não repete o sinal --- */
+.venda-desconto { display: flex; gap: var(--e1); height: calc(var(--toque) + 2px); }
+.venda-desconto .segmentos { flex: none; flex-wrap: nowrap; padding: 0; gap: 0; }
+.venda-desconto .segmento { min-width: var(--toque); min-height: 0; justify-content: center; padding: 0; }
+.venda-desconto .sinal { display: none; }
+.venda-desconto .entrada-com-sinal { flex: 1; min-width: 0; }
+.venda-desconto .entrada-com-sinal > .entrada { padding-inline: var(--e2); text-align: right; }
+
+/* --- Fechamento --- */
+.venda-fechamento__corpo { display: grid; gap: var(--e4); }
+.venda-pessoas, .venda-valores { display: grid; gap: var(--e2); }
+/* Rótulo ao lado do campo: a metade da altura, e o pagamento sobe. */
+.venda-pessoas .campo__area { grid-template-columns: 74px minmax(0, 1fr); align-items: center; }
+.venda-pessoas .campo__opcional { display: block; }
+.venda-pessoas .campo__erro { margin-left: 80px; }
+.venda-valores .venda-desconto { width: 190px; }
+.venda-valores .campo__erro, .venda-desconto-demais, .venda-desconto-em-reais { justify-self: end; font-size: var(--texto-p); }
+.campo__erro:not([hidden]) ~ .venda-desconto-demais { display: none; }
+
+/* As cinco formas em uma linha só, e cada pagamento com menos altura: dividir em
+   três continua cabendo na tela. */
+.venda-fechamento .pagamento__formas { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.venda-fechamento .pagamento__linha { gap: var(--e1); padding: var(--e1) var(--e3) var(--e3); }
+/* "Dinheiro recebido (opcional)" quebra em duas linhas no celular: os campos se
+   alinham por baixo, menos quando há uma mensagem de erro embaixo de um deles. */
+.venda-fechamento .pagamento__campos:not(:has(.campo__erro:not([hidden]))) { align-items: end; }
+
+.venda-observacao summary { cursor: pointer; color: var(--tinta-2); font-size: var(--texto-p); }
+.venda-observacao[open] summary { margin-bottom: var(--e2); }
+
+
+/* --- Celular e tela estreita --- */
+@media (max-width: 1039px) {
+  /* Com o carrinho vazio a tela é curta: a barra continua no pé da página. */
+  .tela-venda { display: flex; flex-direction: column; min-height: calc(100dvh - 56px - var(--barra-inferior)); padding-bottom: 0; }
+  .venda-colunas { gap: var(--e4); padding-bottom: var(--e4); }
+  .venda-fechamento { padding: 0; border: 0; background: none; }
+  .venda-total, .venda-fechamento__pe { display: none; }
+  .venda-pessoas > .buscador { order: -1; }
+  .venda-observacao summary { min-height: var(--toque); align-content: center; }
+
+  .venda-barra { margin-top: auto; padding-block: var(--e2); }
+  .venda-barra__total { display: grid; }
+  .venda-barra__total .numero-chave { font-size: 1.625rem; }
+}
+@media (min-width: 640px) and (max-width: 1039px) {
+  .venda-pessoas { grid-template-columns: 1fr 1fr; gap: var(--e4); }
+}
+
+/* --- Computador --- */
+@media (min-width: 1040px) {
+  .venda-colunas { grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr); }
+  .venda-barra { display: none; }
+
+  /* Se o pagamento dividido não couber na altura, só o meio rola: o botão de
+     finalizar está sempre à vista. */
+  .venda-fechamento {
+    position: sticky; top: calc(64px + var(--e4)); max-height: calc(100dvh - 64px - 2 * var(--e4));
+    display: flex; flex-direction: column; padding: 0;
+  }
+  /* O recado do alto da tela ocupa 48 px até a pessoa rolar. */
+  html:has(.recado) .venda-fechamento { max-height: calc(100dvh - 64px - 48px - 2 * var(--e5)); }
+  .venda-fechamento__corpo { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: var(--e4) var(--e5); }
+  .venda-fechamento__pe { padding: var(--e3) var(--e5) var(--e4); border-top: 1px solid var(--linha); }
+  .venda-fechamento__pe .botao { width: 100%; }
+  /* Dentro de uma área que rola, a lista flutuante seria cortada. */
+  .venda-fechamento .buscador__lista { position: static; margin-top: var(--e1); box-shadow: none; }
+  .venda-total .numero-chave { font-size: 2.5rem; }
+}
+
+/* --- Avisos: não podem cobrir "Finalizar venda" --- */
+@media (min-width: 1040px) {
+  body:has(.tela-venda) > .avisos { inset: auto auto var(--e5) calc(var(--lateral) + var(--e6)); }
+}
+
+/* --- Venda finalizada: o troco é o que o dono precisa ler primeiro --- */
+.venda-final { display: grid; gap: var(--e4); }
+.venda-final__troco { font-size: 4rem; }
+.venda-final__acoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); }

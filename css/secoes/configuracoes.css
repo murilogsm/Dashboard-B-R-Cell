@@ -1,0 +1,57 @@
+/* Seção Configurações: só o que a base não resolve. */
+
+/* A aba tem algo para conferir: valores de exemplo ou backup atrasado. */
+.configuracoes-ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--atencao); }
+
+/* Na barra de baixo, quem se aperta é o texto ao lado, e não o botão. */
+.configuracoes-salvar { flex: none; }
+
+/* --- Loja --- */
+/* Com a marca de exemplo ou sem ela, o rótulo tem a mesma altura. Senão os
+   campos lado a lado ficam desalinhados. */
+.configuracoes-dados .campo__rotulo { min-height: 20px; }
+
+/* No computador a logo fica ao lado dos dados e da garantia, que são altos. */
+@media (min-width: 1040px) { .configuracoes-logo { grid-row: span 2; } }
+
+.configuracoes-fundos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); }
+.configuracoes-fundo { display: grid; place-items: center; min-height: 104px; padding: var(--e3); border-radius: var(--raio); text-align: center; }
+.configuracoes-fundo .marca__logo { max-width: 100%; }
+/* As duas cores da etiqueta da OS não mudam com o tema. */
+.configuracoes-fundo--escuro { background: var(--papel-tinta); color: var(--papel); border: 1px solid var(--linha); }
+.configuracoes-fundo--claro { background: var(--papel); color: var(--papel-tinta); border: 1px solid var(--linha); }
+
+/* --- Meta e espaço usado --- */
+.configuracoes-barra { display: flex; align-items: center; gap: var(--e3); }
+.configuracoes-barra .progresso { flex: 1; }
+
+/* --- Taxas --- */
+.configuracoes-taxas :is(td, th) { padding-block: 6px; }
+.configuracoes-taxas .entrada-com-sinal { width: 104px; }
+@media (min-width: 960px) { .configuracoes-taxas .entrada { min-height: 36px; padding-block: 5px; } }
+/* No celular as três colunas cabem lado a lado, com cada linha em uma altura só. */
+@media (max-width: 719px) {
+  .configuracoes-taxas :is(td, th) { padding-inline: 6px; }
+  .configuracoes-taxas :is(td, th):first-child { padding-left: var(--e4); }
+  .configuracoes-taxas :is(td, th):last-child { padding-right: var(--e4); }
+  .configuracoes-taxas tbody th { white-space: nowrap; }
+  .configuracoes-taxas thead .direita { white-space: normal; }
+  .configuracoes-taxas .entrada-com-sinal { width: 96px; }
+}
+
+/* --- Equipe --- */
+@media (min-width: 720px) { .configuracoes-pessoas .tabela__acoes > div { flex-wrap: nowrap; } }
+
+/* --- Mensagens --- */
+.configuracoes-palavras { gap: var(--e2); }
+.configuracoes-palavras .botao { padding-inline: var(--e3); font-weight: 400; }
+/* Os espaços e as linhas em branco aparecem como no WhatsApp. */
+.configuracoes-balao { white-space: pre-wrap; padding: var(--e4); border-radius: 12px 12px 2px 12px; background: var(--elevado); }
+.configuracoes-errada { padding: 1px 4px; border-radius: 4px; background: var(--atencao-fundo); color: var(--atencao); }
+
+/* --- Backup --- */
+.configuracoes-comparacao :is(td, th) { padding-block: 7px; }
+/* O texto do botão discreto fica alinhado com o parágrafo acima dele. */
+.configuracoes-apagar { margin-left: calc(-1 * var(--e4)); }
+.configuracoes-estreito { max-width: 640px; }
+@media (max-width: 719px) { .configuracoes-baixar { width: 100%; } }

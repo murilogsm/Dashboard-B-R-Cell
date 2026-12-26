@@ -1,0 +1,80 @@
+/* Produtos e estoque: só o que a base não resolve. */
+
+/* --- Abas: no celular vão até a borda, para caberem as quatro --- */
+@media (max-width: 719px) {
+  .tela-estoque .abas { gap: var(--e3); margin-inline: calc(-1 * var(--e4)); padding-inline: var(--e4) var(--e3); }
+}
+
+/* --- Listas --- */
+.estoque-busca { display: contents; }
+.estoque-busca > .busca { flex-basis: 170px; }
+.estoque-dica { flex: 1 1 200px; }
+.estoque-lista .tabela__ordem .entrada { text-overflow: ellipsis; }
+
+.estoque-numeros { display: grid; gap: var(--e4) var(--e6); }
+@media (min-width: 1280px) {
+  .estoque-numeros { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+}
+
+/* Categoria e código abaixo do nome. Em linha própria, saem do sublinhado. */
+.estoque-codigo { display: inline-block; width: 100%; font-weight: 400; }
+.estoque-codigo, .estoque-cadastro dd { overflow-wrap: anywhere; }
+
+.estoque-quanto { display: inline-flex; align-items: center; gap: var(--e2); }
+.estoque-embaixo { display: block; }
+/* Com pouca largura o selo desce, para a tabela caber sem rolar para o lado. */
+@media (max-width: 1279px) {
+  .estoque-quanto { flex-direction: column-reverse; align-items: flex-end; gap: 2px; }
+}
+
+/* No celular os três valores de cada linha ficam lado a lado, com o título em
+   cima. A lista fica com metade da altura. */
+@media (max-width: 719px) {
+  .estoque-lista tbody tr { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)) minmax(0, 1.5fr); column-gap: var(--e2); }
+  .estoque-lista tbody tr > :is(.tabela__principal, .tabela__acoes) { grid-column: 1 / -1; }
+  /* Um nome comprido quebra de linha, em vez de alargar as colunas de baixo. */
+  .estoque-lista tbody tr > .tabela__principal { contain: inline-size; }
+  .estoque-lista tbody tr > [data-titulo]:not(.tabela__some) { display: grid; gap: 0; align-content: start; justify-content: start; text-align: left; }
+  .estoque-lista .estoque-quanto { align-items: flex-start; }
+  /* Aqui o selo "Falta comprar" fica na primeira coluna. */
+  .estoque-lista--baixo tbody tr { grid-template-columns: 116px minmax(0, 1fr) minmax(0, 1.5fr); }
+  .estoque-lista--parados tbody tr { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+}
+
+/* --- Tela de um produto --- */
+.estoque-nome { font-size: var(--texto-xg); }
+.estoque-botoes { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.tela-estoque .painel > .nota + .faixa { margin-top: var(--e4); }
+/* Sem o ícone, os cinco botões cabem lado a lado, e no celular cada texto cabe
+   em uma linha. */
+@media (max-width: 1279px) {
+  .estoque-botoes > .botao:not(.botao--principal) { padding-inline: var(--e2); }
+  .estoque-botoes > .botao:not(.botao--principal) .icone { display: none; }
+}
+@media (max-width: 719px) {
+  .estoque-botoes { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .estoque-botoes > :is(.botao--principal, :nth-child(2):last-child) { grid-column: 1 / -1; }
+  .estoque-botoes > .botao:not(.botao--principal) { padding-inline: var(--e1); }
+}
+
+.estoque-colunas { display: grid; gap: var(--e5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1040px) {
+  .estoque-colunas { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
+}
+
+/* No celular cada movimento ocupa duas linhas: motivo e quantidade em cima,
+   tipo, data e saldo embaixo. */
+@media (max-width: 719px) {
+  .estoque-historico tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--e2); align-items: baseline; }
+  .estoque-historico tbody tr > [data-titulo]:not([data-titulo='Saldo'])::before { content: none; }
+  .estoque-historico tbody tr > [data-titulo='Motivo'] { grid-area: 1 / 1 / 2 / 3; }
+  .estoque-historico tbody tr > [data-titulo='Quantidade'] { grid-area: 1 / 3; justify-content: flex-end; font-weight: 550; }
+  .estoque-historico tbody tr > [data-titulo='Tipo'] { grid-area: 2 / 1; }
+  .estoque-historico tbody tr > .tabela__principal { grid-area: 2 / 2; font-weight: 400; }
+  .estoque-historico tbody tr > [data-titulo='Saldo'] { grid-area: 2 / 3; gap: var(--e1); }
+  .estoque-historico tbody tr > :is(.tabela__principal, [data-titulo='Tipo'], [data-titulo='Saldo']) { color: var(--tinta-2); font-size: var(--texto-p); }
+}
+
+/* --- Janelas --- */
+.estoque-margem { min-height: var(--toque); display: flex; align-items: center; font-size: 1.25rem; font-weight: 600; font-stretch: 85%; }
+.estoque-total { padding-top: var(--e3); border-top: 1px solid var(--linha); }

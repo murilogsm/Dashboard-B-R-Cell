@@ -1,0 +1,151 @@
+/* Seção Ordens de serviço. O papel da etiqueta vem de base.css: aqui fica só o
+   lugar onde ela é pendurada. */
+
+/* O quadro aproveita a tela larga. O formulário e a OS continuam na medida de leitura. */
+.tela-ordens:has(.ordens-quadro) { max-width: 1760px; }
+.ordens-geral { gap: var(--e5); }
+
+/* --- Quadro --- */
+
+/* Rola para os lados aqui dentro, e nunca a página. A altura máxima deixa a barra
+   de rolagem e os títulos das colunas sempre à vista, mesmo com muitas OS. */
+.ordens-quadro {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(252px, 1fr); gap: var(--e3);
+  overflow: auto; overscroll-behavior-x: contain; max-height: calc(100dvh - 64px - 2 * var(--e4));
+  margin-inline: calc(-1 * var(--e6)); padding-inline: var(--e6); scroll-padding-inline: var(--e6);
+}
+.ordens-coluna { min-width: 0; border-radius: var(--raio); padding-bottom: var(--e4); }
+.ordens-coluna__titulo {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--e2);
+  padding: var(--e2) 0; margin-bottom: var(--e3); background: var(--fundo); border-bottom: 1px solid var(--linha);
+}
+.ordens-coluna__vazia { padding: var(--e3) 0; }
+.ordens-coluna--alvo { background: var(--realce); outline: 2px dashed var(--linha-campo); outline-offset: -2px; }
+.ordens-contagem { display: inline-flex; align-items: center; gap: 3px; }
+.ordens-contagem .icone { width: 12px; height: 12px; stroke-width: 2.6; }
+
+.ordens-etiquetas { display: grid; gap: var(--e4); }
+.ordens-cartao { display: grid; gap: 6px; min-width: 0; cursor: pointer; }
+.ordens-cartao__pe {
+  display: flex; justify-content: space-between; gap: var(--e1) var(--e3); padding-left: var(--e4);
+  font-size: var(--texto-p); line-height: 1.4; color: var(--tinta-2);
+}
+.ordens-cartao__pe > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ordens-cartao__pe > :last-child { flex: none; }
+.ordens-cartao .etiqueta__acoes .botao { padding-inline: var(--e2); }
+.ordens-cartao .etiqueta__acoes .ordens-outro-status { flex: none; width: var(--toque); }
+
+.ordens-tira { display: none; }
+
+/* --- Lista --- */
+.ordens-lista > .ordens-etiquetas { display: none; }
+.ordens-lista .contagem { vertical-align: 2px; margin-left: 2px; }
+.ordens-prazo { display: grid; }
+.ordens-prazo .negativo { font-size: var(--texto-p); line-height: 1.45; }
+.ordens-prazo .icone { width: 1em; height: 1em; margin-right: 4px; vertical-align: -.12em; }
+
+/* --- Formulário --- */
+.ordens-assunto { margin-bottom: var(--e4); }
+
+/* Uma linha por item e uma coluna por resposta: dá para marcar tudo descendo o dedo. */
+.ordens-checklist { display: grid; gap: var(--e1); }
+.ordens-checklist__linha { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 88px); align-items: center; gap: var(--e2); line-height: 1.35; }
+.ordens-checklist__titulos { padding-top: var(--e2); font-size: .75rem; line-height: 1.2; color: var(--tinta-2); text-align: center; align-items: end; }
+.ordens-resposta {
+  position: relative; display: grid; place-items: center; min-height: 40px; cursor: pointer;
+  border: 1px solid var(--linha); border-radius: var(--raio); color: var(--tinta-3);
+}
+.ordens-resposta:hover { background: var(--elevado); color: var(--tinta); }
+.ordens-resposta:has(:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; }
+.ordens-resposta:has(:checked) { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; background: var(--realce); color: var(--tinta); }
+.ordens-resposta--ok:has(:checked) { background: var(--positivo-fundo); color: var(--positivo); }
+.ordens-resposta--defeito:has(:checked) { background: var(--negativo-fundo); color: var(--negativo); }
+.ordens-resposta .icone { stroke-width: 2.4; }
+
+.ordens-item { display: flex; align-items: center; gap: var(--e3); padding: var(--e2) 0; border-top: 1px solid var(--linha); }
+.ordens-item:first-child { border-top: 0; }
+.ordens-item__preco { width: 132px; flex: none; }
+.ordens-fecho { display: grid; gap: var(--e4); padding-top: var(--e4); border-top: 1px solid var(--linha); }
+@media (min-width: 560px) { .ordens-fecho { grid-template-columns: 180px minmax(0, 1fr); align-items: start; gap: var(--e6); } }
+
+.ordens-sinal { padding-top: var(--e4); border-top: 1px solid var(--linha); }
+.ordens-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--e3); min-width: 0; }
+.ordens-formulario .barra-fixa .botao { flex: none; }
+
+/* --- Uma OS --- */
+.ordens-destaque { display: grid; gap: var(--e5); align-items: start; }
+@media (min-width: 1040px) { .ordens-destaque { grid-template-columns: 340px minmax(0, 1fr); } }
+.ordens-valor { display: grid; gap: 2px; padding-left: var(--e4); }
+.ordens-acoes { display: flex; flex-wrap: wrap; gap: var(--e2); align-items: center; }
+
+.ordens-dados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e4) var(--e5); }
+.ordens-dados dt { font-size: var(--texto-p); color: var(--tinta-2); }
+.ordens-dados dd { overflow-wrap: anywhere; }
+.ordens-dados__texto { grid-column: 1 / -1; }
+.ordens-dados__texto dd { white-space: pre-line; }
+.ordens-totais { border-top: 1px solid var(--linha-campo); }
+.ordens-totais dd { white-space: nowrap; }
+
+.ordens-conferido li { display: flex; justify-content: space-between; gap: var(--e3); padding: 6px 0; color: var(--tinta-2); }
+.ordens-conferido li > span:last-child { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: var(--texto-p); }
+.ordens-conferido .icone { width: 1.1em; height: 1.1em; }
+/* O que chegou com defeito salta aos olhos. */
+.ordens-conferido li.ordens-conferido__defeito {
+  margin-bottom: var(--e1); padding: var(--e2) var(--e3); border-radius: var(--raio); background: var(--negativo-fundo); color: var(--tinta); font-weight: 650;
+}
+.ordens-conferido__defeito > span:last-child { color: var(--negativo); }
+
+/* Linha do tempo: o ponto cheio é onde a OS está agora. */
+.ordens-historico li { position: relative; display: grid; gap: 1px; padding: 0 0 var(--e4) var(--e5); }
+.ordens-historico li::before {
+  content: ''; position: absolute; left: 0; top: 6px; width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid var(--linha-campo); background: var(--superficie); z-index: 1;
+}
+.ordens-historico li:first-child::before { border-color: var(--tinta); background: var(--tinta); }
+.ordens-historico li:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 12px; bottom: -8px; width: 1px; background: var(--linha-campo); }
+.ordens-historico li:last-child { padding-bottom: 0; }
+
+/* --- Celular --- */
+@media (max-width: 959px) {
+  .ordens-geral { gap: var(--e4); }
+  .ordens-quadro { margin-inline: calc(-1 * var(--e4)); padding-inline: var(--e4); }
+}
+@media (max-width: 719px) {
+  /* "Nova OS" ao lado de "Quadro | Lista", e a busca na linha de baixo. */
+  .ordens-barra .barra__fim { flex: 1 1 auto; }
+  .ordens-barra :is(.busca, .filtros__botao, .filtros__campos) { order: 1; }
+  .ordens-barra .filtros__campos { order: 2; }
+
+  .ordens-situacao { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ordens-situacao > .faixa__item { padding-block: var(--e3); }
+  .ordens-situacao > button.faixa__item:last-child { grid-column: auto; }
+  .ordens-situacao > .faixa__item + .faixa__item { padding-left: var(--e4); }
+  .ordens-situacao .faixa__nota { display: none; }
+
+  /* Um status por vez, escolhido na tira. */
+  .ordens-tira { display: block; }
+  .ordens-tira .segmentos { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; position: relative; }
+  .ordens-tira .segmentos::-webkit-scrollbar { display: none; }
+  .ordens-tira .segmento { flex: none; }
+  .ordens-quadro { display: block; max-height: none; overflow: visible; margin: 0; padding: 0; }
+  .ordens-coluna { display: none; }
+  .ordens-coluna--no-celular { display: block; padding-bottom: 0; }
+  .ordens-coluna__titulo { display: none; }
+
+  /* A lista também usa etiquetas. A escolha da ordem é a da própria tabela. */
+  .ordens-lista .tabela-area { display: none; }
+  .ordens-lista > .ordens-etiquetas { display: grid; padding: var(--e4); }
+
+  .ordens-checklist__linha { grid-template-columns: minmax(0, 1fr) repeat(3, 52px); }
+  .ordens-resposta { min-height: var(--toque); }
+
+  /* Nome e botão de tirar em cima. Quantidade e preço embaixo. */
+  .ordens-item { flex-wrap: wrap; }
+  .ordens-item__nome { flex: 1 1 calc(100% - 60px); }
+  .ordens-item__tirar { order: 1; }
+  .ordens-item :is(.quantidade, .ordens-item__preco) { order: 2; }
+  .ordens-item__preco { flex: 1 1 100px; width: auto; }
+
+  .ordens-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ordens-acoes > .botao--principal { grid-column: 1 / -1; min-height: 52px; }
+}

@@ -1,0 +1,104 @@
+/* Seção Visão geral: só o que a base não resolve. */
+
+/* No celular, o período e o botão de filtros dividem a linha, para os números
+   subirem. Com as datas do período personalizado, cada um fica na sua. */
+@media (max-width: 719px) {
+  .inicio-barra > .seletor-periodo:not(:has(.seletor-periodo__datas)) { flex: 1; width: auto; }
+}
+
+/* ---------- Números do período ---------- */
+.inicio-numeros { container-type: inline-size; }
+
+/* Rótulos na mesma linha em cima, números e comparações na mesma linha embaixo,
+   mesmo com o faturamento maior que o lucro. */
+.inicio-principais { display: flex; flex-wrap: wrap; gap: var(--e4) var(--e6); }
+.inicio-principais > * { flex: 1 1 280px; display: grid; gap: var(--e1); grid-template-rows: auto 1fr auto; }
+.inicio-principais > * > :nth-child(2) { align-self: end; }
+.inicio-comparacao { gap: 0 var(--e2); }
+
+/* Um filtro triplo é comprido: no celular a marca quebra em duas linhas. */
+.inicio-filtro .selo { white-space: normal; }
+
+/* Os cinco lado a lado só quando cabem. Apertados, a margem fica em uma linha só
+   dela, e os outros formam pares: vendas com ticket, produtos com serviços. */
+.inicio-faixa { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.inicio-faixa > :first-child { grid-column: 1 / -1; display: flex; align-items: baseline; gap: var(--e3); padding-block: var(--e2); }
+.inicio-faixa > :nth-child(even) { padding-left: 0; }
+.inicio-faixa > :nth-child(odd):not(:first-child) { grid-column: auto; padding-left: var(--e4); }
+@container (min-width: 620px) {
+  .inicio-faixa { grid-template-columns: repeat(5, auto); }
+  .inicio-faixa > :first-child { grid-column: auto; display: grid; gap: 2px; padding-block: var(--e4); }
+  .inicio-faixa > :nth-child(even) { padding-left: var(--e4); }
+}
+
+/* ---------- Precisa de atenção ---------- */
+/* No celular a ordem do HTML já é a da tela: números, atenção, loja. No
+   computador, a atenção ocupa a coluna da direita inteira. */
+.inicio-resumo { grid-template-rows: auto 1fr; }
+@media (min-width: 1040px) { .inicio-atencao { grid-row: span 2; } }
+
+.inicio-atencao > .painel__cabeca { padding-block: var(--e3); }
+.inicio-assunto { border-top: 1px solid var(--linha); padding: var(--e2) 0; }
+.inicio-assunto__titulo { display: flex; align-items: center; gap: var(--e2); min-height: 28px; padding: 0 var(--e5); }
+.inicio-assunto__titulo .icone { color: var(--tinta-2); }
+.inicio-assunto__titulo .contagem { margin-left: auto; }
+
+.inicio-alerta { display: grid; padding: 3px var(--e5); line-height: 1.35; text-decoration: none; }
+.inicio-alerta .apoio { line-height: 1.35; }
+.inicio-alerta:hover { background: var(--elevado); }
+.inicio-alerta:hover > :first-child { text-decoration: underline; text-underline-offset: 3px; }
+/* O painel corta o que passa da borda, então o contorno do foco fica por dentro. */
+.inicio-alerta:focus-visible, .inicio-mais summary:focus-visible { outline-offset: -2px; }
+
+.inicio-mais summary {
+  display: flex; align-items: center; gap: var(--e1); min-height: 28px; padding: 0 var(--e5);
+  color: var(--tinta-2); font-size: var(--texto-p); font-weight: 550; cursor: pointer; list-style: none;
+}
+.inicio-mais summary::-webkit-details-marker { display: none; }
+.inicio-mais summary:hover { color: var(--tinta); }
+.inicio-mais[open] summary .icone { transform: rotate(180deg); }
+.inicio-mais[open] .inicio-mais__abrir, .inicio-mais:not([open]) .inicio-mais__fechar { display: none; }
+
+.inicio-em-dia { padding: 0 var(--e5) var(--e5); }
+.inicio-em-dia .icone { color: var(--positivo); }
+
+@media (max-width: 959px) {
+  .inicio-alerta, .inicio-mais summary { min-height: var(--toque); align-content: center; }
+}
+@media (max-width: 719px) {
+  .inicio-assunto__titulo, .inicio-alerta, .inicio-mais summary, .inicio-em-dia { padding-inline: var(--e4); }
+}
+
+/* ---------- Loja toda: situação atual e meta ---------- */
+.inicio-loja .faixa__rotulo .icone { width: 1em; height: 1em; }
+.inicio-meta { display: grid; gap: var(--e2); }
+
+/* ---------- Gráficos ---------- */
+.inicio-graficos { display: grid; gap: var(--e5); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1040px) {
+  .inicio-graficos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .inicio-graficos > * { grid-column: span 3; }
+  .inicio-graficos > .inicio-largo, .inicio-graficos > .inicio-terco:last-child { grid-column: 1 / -1; }
+}
+/* Três por linha só com largura para o título e "Ver números" lado a lado. */
+@media (min-width: 1400px) {
+  .inicio-graficos > .inicio-terco, .inicio-graficos > .inicio-terco:last-child { grid-column: span 2; }
+}
+.inicio-graficos--um-dia > .inicio-varios-dias { display: none; }
+@media (min-width: 1040px) { .inicio-graficos--um-dia > .inicio-terco { grid-column: 1 / -1; } }
+
+/* ---------- Primeiro uso ---------- */
+.inicio-comeco { max-width: 760px; }
+.inicio-passo { display: flex; align-items: center; gap: var(--e4); padding: var(--e4) 0; border-top: 1px solid var(--linha); }
+.inicio-passo:first-child { margin-top: var(--e4); }
+.inicio-passo:last-child { padding-bottom: 0; }
+.inicio-passo__numero {
+  flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--realce); font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.inicio-passo__texto { flex: 1; min-width: 0; display: grid; gap: 2px; justify-items: start; }
+.inicio-passo > .botao { min-width: 176px; }
+@media (max-width: 719px) {
+  .inicio-passo { flex-wrap: wrap; }
+  .inicio-passo > .botao { flex: 1 1 100%; }
+}

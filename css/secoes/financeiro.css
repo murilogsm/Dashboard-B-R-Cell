@@ -1,0 +1,75 @@
+/* Seção Financeiro: só o que a base não resolve. */
+
+/* No celular as quatro abas cabem sem rolar para o lado. */
+@media (max-width: 719px) { .financeiro-abas > .abas { gap: var(--e4); } }
+
+/* ---------- Totais ---------- */
+/* O total e a faixa ficam lado a lado, para a lista aparecer sem rolar. */
+.financeiro-totais { display: grid; gap: var(--e4) var(--e6); }
+@media (min-width: 960px) {
+  .financeiro-totais { grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+}
+
+/* ---------- Lista de contas ---------- */
+/* O texto que não couber no campo termina em reticências. */
+.financeiro-barra .entrada { text-overflow: ellipsis; }
+
+/* Nome e detalhe estão no mesmo link. Só o nome fica sublinhado. */
+.financeiro-detalhe { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px var(--e2); width: 100%; margin-top: 2px; font-weight: 400; }
+.financeiro-data { white-space: nowrap; }
+.financeiro-data > .apoio { display: block; }
+.financeiro-contas .tabela__acoes > div { flex-wrap: nowrap; }
+
+/* Em tela média os botões tomariam o lugar do nome. Sai o valor original, que
+   está dentro da conta, e fica o que falta. Com alguma conta encerrada na lista,
+   ele continua, porque é o único valor dela. */
+@media (min-width: 720px) and (max-width: 1199px) {
+  .financeiro-contas:has(.tabela__acoes):not(:has(.financeiro-encerrada)) tr > :nth-child(3) { display: none; }
+}
+
+/* No celular cada conta tem o nome e o valor em cima, a data e a situação no
+   meio e os botões embaixo. Os valores se explicam sozinhos, sem os títulos. */
+@media (max-width: 719px) {
+  .financeiro-contas tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e3); align-items: start; }
+  .financeiro-contas tbody tr > [data-titulo]::before { content: none; }
+  .financeiro-contas tbody tr > :is(.direita, [data-titulo='Situação']) { justify-content: flex-end; }
+  .financeiro-contas tbody tr > .tabela__principal { grid-area: 1 / 1; }
+  .financeiro-contas tbody tr > .direita { grid-area: 1 / 2; font-weight: 650; }
+  .financeiro-contas tbody tr > [data-titulo='Vencimento'] { grid-area: 2 / 1; }
+  .financeiro-contas tbody tr > [data-titulo='Situação'] { grid-area: 2 / 2; }
+  .financeiro-contas tbody tr > .tabela__acoes { grid-area: 3 / 1 / 4 / -1; }
+  /* Conta aberta mostra o que falta. Encerrada mostra o valor dela. */
+  .financeiro-contas tbody tr:has(.tabela__acoes button) > [data-titulo='Valor'],
+  .financeiro-contas tbody tr:has(.financeiro-encerrada) > [data-titulo='Em aberto'],
+  .financeiro-contas tbody tr > .tabela__acoes:not(:has(button)) { display: none; }
+}
+
+/* ---------- Uma conta ---------- */
+.financeiro-cabeca { align-items: flex-start; margin: 0; }
+.financeiro-titulo { font-size: var(--texto-xg); }
+.financeiro-observacao { white-space: pre-line; }
+@media (max-width: 719px) {
+  .financeiro-pagamento { flex-direction: column; align-items: flex-end; }
+}
+
+/* ---------- Soma no papel ---------- */
+.financeiro-soma dt { display: flex; align-items: baseline; gap: var(--e2); min-width: 0; }
+.financeiro-soma dd { flex: none; }
+.financeiro-soma__sinal { flex: none; width: 1ch; text-align: center; color: var(--tinta-2); }
+.financeiro-soma__nome { min-width: 0; color: var(--tinta); }
+.financeiro-soma__nome > .apoio, .financeiro-linha { display: block; font-weight: 400; }
+/* O traço duplo que se faz embaixo de uma soma. */
+.financeiro-soma > .ficha__total { border-top: 3px double var(--linha-campo); }
+
+/* ---------- Caixa ---------- */
+.financeiro-botoes { display: flex; flex-wrap: wrap; gap: var(--e2); }
+@media (max-width: 719px) { .financeiro-botoes { display: grid; } }
+
+.financeiro-movimentos > .paginacao { padding: var(--e3) 0 0; }
+
+/* O espaço já existe antes da resposta, para a janela não pular ao digitar. */
+.financeiro-diferenca { min-height: 1.5em; font-size: var(--texto-g); font-weight: 650; }
+
+/* ---------- Resultado ---------- */
+/* Largura fixa: as setas não saem do lugar quando o nome do mês muda. */
+.financeiro-mes > .titulo { min-width: 11.5rem; text-align: center; }

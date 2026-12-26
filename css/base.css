@@ -1,0 +1,842 @@
+/* ==========================================================================
+   Base visual da B&R Cell
+   A ideia é a bancada de conserto: fundo preto fosco e dourado só onde há
+   contato, como nos conectores de uma placa. O dourado aparece em três lugares:
+   no botão principal, no item ativo do menu e no número mais importante.
+   As ordens de serviço são a exceção: papel claro, como a etiqueta de verdade.
+
+   1. Cores e medidas      5. Superfícies e números   9. Etiqueta da OS
+   2. Página e texto       6. Tabelas e listas       10. Gráficos
+   3. Menus e topo         7. Busca e pagamento      11. Utilidades
+   4. Botões e campos      8. Janelas e avisos       12. Impressão
+   ========================================================================== */
+
+/* Encode Sans tem largura ajustável (75% a 125%). O mesmo arquivo faz o texto
+   corrido e os números estreitos e pesados da etiqueta. */
+@font-face {
+  font-family: 'Encode Sans';
+  src: url('../fontes/encode-sans.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+/* ==========================================================================
+   1. Cores e medidas
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  --fundo: #0E0F11;
+  --superficie: #17191C;
+  --elevado: #1F2226;
+  --realce: #282C31;          /* linha sob o mouse, item selecionado */
+  --linha: #2A2D32;
+  --linha-campo: #6B717B;     /* contorno de campo: 3:1 com o fundo */
+
+  --tinta: #EDEEF0;
+  --tinta-2: #A9AEB6;         /* rótulos e textos de apoio */
+  --tinta-3: #868C95;         /* detalhes que podem passar despercebidos */
+
+  --ouro: #DDB455;
+  --ouro-forte: #E9C878;
+  --sobre-ouro: #17140B;
+  --numero-chave: #DDB455;
+
+  --positivo: #54C78C;
+  --negativo: #F47C74;
+  --atencao: #F5D34A;
+  --positivo-fundo: #14281F;
+  --negativo-fundo: #33191A;
+  --atencao-fundo: #2E2812;
+  --perigo-solido: #C4362D;   /* botão que apaga ou cancela, com texto branco */
+
+  --foco: #FFFFFF;
+  --sombra: 0 12px 40px rgb(0 0 0 / .55);
+  --veu: rgb(0 0 0 / .62);
+
+  --grafico-destaque: #5FA8F0;
+  --grafico-base: #5B626C;
+  --grafico-grade: #24272B;
+
+  --papel: #E4E5E1;
+  --papel-tinta: #17191C;
+  --papel-tinta-2: #4A4E54;
+  --papel-linha: #A3A69F;
+  --papel-negativo: #A9231C;
+  --papel-positivo: #0C6B3C;
+  --papel-sombra: none;
+
+  --e1: 4px;  --e2: 8px;  --e3: 12px;  --e4: 16px;  --e5: 24px;  --e6: 32px;  --e7: 48px;
+
+  --texto-p: .8125rem;
+  --texto: .9375rem;
+  --texto-g: 1.0625rem;
+  --texto-xg: 1.375rem;
+
+  --raio: 6px;
+  --toque: 44px;              /* menor altura confortável para o dedo */
+  --lateral: 248px;
+  --barra-inferior: 0px;      /* o menu do celular aumenta este valor */
+}
+
+:root[data-tema='claro'] {
+  color-scheme: light;
+
+  --fundo: #EBECEE;
+  --superficie: #FFFFFF;
+  --elevado: #F4F5F6;
+  --realce: #E6E8EB;
+  --linha: #D5D8DC;
+  --linha-campo: #7B818A;
+
+  --tinta: #15171A;
+  --tinta-2: #4F555E;
+  --tinta-3: #5F656E;
+
+  --ouro: #DDB455;
+  --ouro-forte: #CFA340;
+  --numero-chave: #7E5D0C;    /* o dourado claro não teria contraste no branco */
+
+  --positivo: #0C7341;
+  --negativo: #B52A22;
+  --atencao: #6B5200;
+  --positivo-fundo: #DDF1E6;
+  --negativo-fundo: #FBE3E1;
+  --atencao-fundo: #FFF0B8;
+  --perigo-solido: #B52A22;
+
+  --foco: #15171A;
+  --sombra: 0 12px 40px rgb(20 23 26 / .22);
+  --veu: rgb(20 23 26 / .45);
+
+  --grafico-destaque: #2B72C4;
+  --grafico-base: #A9AFB8;
+  --grafico-grade: #E6E8EB;
+
+  --papel: #FFFFFF;
+  --papel-linha: #A3A8AF;
+  --papel-sombra: drop-shadow(0 1px 1.5px rgb(20 23 26 / .32));
+}
+
+/* ==========================================================================
+   2. Página e texto
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* O campo em foco nunca fica escondido atrás do topo ou das barras de baixo. */
+html { -webkit-text-size-adjust: 100%; scroll-padding: 76px 0 calc(var(--barra-inferior) + var(--e5)); }
+html:has(.barra-fixa) { scroll-padding-bottom: calc(var(--barra-inferior) + 96px); }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 400 var(--texto)/1.5 'Encode Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-stretch: 92%;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; font-stretch: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+
+/* Foco sempre visível para quem usa o teclado, igual em tudo. */
+:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 3px; }
+#tela:focus, .tela:focus { outline: none; }
+
+.icone {
+  width: 1.25em; height: 1.25em; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  vertical-align: -.25em;
+}
+
+/* Some da tela, mas o leitor de tela lê. */
+.so-leitor {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+.titulo { font-size: var(--texto-g); font-weight: 650; font-stretch: 90%; line-height: 1.3; }
+.subtitulo { font-size: var(--texto); font-weight: 650; line-height: 1.4; }
+.apoio { color: var(--tinta-2); font-size: var(--texto-p); line-height: 1.45; }
+.forte { font-weight: 650; }
+
+/* Números em coluna: todos os algarismos com a mesma largura. */
+.valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.positivo { color: var(--positivo); }
+.negativo { color: var(--negativo); }
+.atencao { color: var(--atencao); }
+.riscado { text-decoration: line-through; color: var(--tinta-3); }
+
+/* ==========================================================================
+   3. Menus e topo
+   ========================================================================== */
+/* Primeiro Tab da página: pula o menu e vai direto para o conteúdo. */
+.pular {
+  position: fixed; left: var(--e4); top: var(--e4); z-index: 50;
+  background: var(--tinta); color: var(--fundo); padding: var(--e3) var(--e4); border-radius: var(--raio);
+}
+.pular:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+
+.app { min-height: 100vh; }
+.conteudo { min-width: 0; padding-bottom: var(--barra-inferior); }
+
+.tela:focus { outline: none; }
+.tela { max-width: 1240px; margin: 0 auto; padding: var(--e5) var(--e6) var(--e7); }
+
+.topo {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: var(--e3);
+  min-height: 64px; padding: 0 var(--e6);
+  background: var(--fundo); border-bottom: 1px solid var(--linha);
+}
+.topo__titulo {
+  flex: 1; min-width: 0; font-size: var(--texto-xg); font-weight: 650; font-stretch: 85%; line-height: 1.2;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Parece um campo, mas é o botão que abre a busca geral. */
+.topo__busca {
+  display: flex; align-items: center; gap: var(--e2); width: 330px; min-height: 40px; padding: 0 var(--e3);
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio);
+  color: var(--tinta-2); text-align: left;
+}
+.topo__busca:hover { border-color: var(--linha-campo); }
+.topo__busca-texto { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tecla {
+  font-size: .75rem; line-height: 1; color: var(--tinta-3); border: 1px solid var(--linha); border-radius: 4px;
+  padding: 4px 6px; white-space: nowrap;
+}
+
+.contagem {
+  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  display: inline-grid; place-items: center; font-size: .75rem; font-weight: 650; line-height: 1;
+  font-variant-numeric: tabular-nums; background: var(--linha); color: var(--tinta);
+}
+.contagem--urgente { background: var(--perigo-solido); color: #FFFFFF; }
+.topo__sino { position: relative; }
+.topo__sino .contagem { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; font-size: .6875rem; }
+
+/* --- Menu lateral (computador) --- */
+.lateral { display: none; }
+
+.marca { display: flex; align-items: center; gap: var(--e3); min-height: 40px; text-decoration: none; }
+.marca__nome { font-size: 1.625rem; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: .005em; }
+.marca__logo { max-height: 44px; max-width: 176px; object-fit: contain; }
+
+.menu__item {
+  position: relative; display: flex; align-items: center; gap: var(--e3);
+  min-height: 42px; padding: 0 var(--e3); border-radius: var(--raio);
+  color: var(--tinta-2); text-decoration: none; background: none; border: 0; width: 100%; text-align: left;
+}
+.menu__item:hover { background: var(--superficie); color: var(--tinta); }
+.menu__texto { flex: 1; white-space: nowrap; }
+.menu__item[aria-current='page'] { color: var(--numero-chave); font-weight: 650; }
+/* O contato dourado: marca onde a pessoa está. */
+.menu__item[aria-current='page']::before {
+  content: ''; position: absolute; left: calc(-1 * var(--e4)); top: 9px; bottom: 9px; width: 3px;
+  background: var(--ouro); border-radius: 0 2px 2px 0;
+}
+
+/* --- Menu inferior (celular) --- */
+.inferior {
+  position: fixed; inset: auto 0 0 0; z-index: 25; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: var(--superficie); border-top: 1px solid var(--linha);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.inferior__item {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; padding: 0 2px;
+  color: var(--tinta-2); text-decoration: none; background: none; border: 0; font-size: .75rem; line-height: 1.2;
+}
+.inferior__item .icone { width: 22px; height: 22px; }
+.inferior__item[aria-current='page'] { color: var(--numero-chave); font-weight: 650; }
+.inferior__item[aria-current='page']::before {
+  content: ''; position: absolute; top: -1px; left: 28%; right: 28%; height: 3px; background: var(--ouro); border-radius: 0 0 2px 2px;
+}
+
+/* Recado fixo no alto da tela: dados de exemplo, armazenamento com problema. */
+.recado {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--e2) var(--e4);
+  padding: var(--e2) var(--e6); min-height: 48px; font-size: var(--texto-p);
+  background: var(--superficie); border-bottom: 1px solid var(--linha); color: var(--tinta-2);
+}
+.recado__texto { flex: 1 1 160px; }
+.recado--urgente { background: var(--negativo-fundo); color: var(--tinta); font-size: var(--texto); }
+
+@media (min-width: 960px) {
+  .app { display: grid; grid-template-columns: var(--lateral) minmax(0, 1fr); }
+  .lateral {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--e5);
+    padding: var(--e4) var(--e4) var(--e4); border-right: 1px solid var(--linha);
+  }
+  .lateral__acoes { display: grid; gap: var(--e2); }
+  .lateral__fim { margin-top: auto; }
+  .inferior, .so-celular { display: none !important; }
+}
+
+@media (max-width: 959px) {
+  :root { --barra-inferior: calc(60px + env(safe-area-inset-bottom)); }
+  .so-computador { display: none !important; }
+  .topo { min-height: 56px; padding: 0 var(--e2) 0 var(--e4); gap: 0; }
+  .topo__titulo { font-size: 1.25rem; }
+  .tela { padding: var(--e4) var(--e4) var(--e6); }
+  .recado { padding: var(--e2) var(--e4); }
+}
+
+/* ==========================================================================
+   4. Botões e campos
+   ========================================================================== */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--e2);
+  min-height: 40px; padding: var(--e1) var(--e4); border-radius: var(--raio);
+  border: 1px solid var(--linha); background: var(--elevado); color: var(--tinta);
+  font-weight: 550; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
+}
+.botao:hover { background: var(--realce); }
+.botao:active { transform: translateY(1px); }
+.botao:disabled, .botao[aria-disabled='true'] { opacity: .5; cursor: not-allowed; transform: none; }
+
+/* Um por tela: a ação que a pessoa veio fazer. */
+.botao--principal { background: var(--ouro); border-color: transparent; color: var(--sobre-ouro); font-weight: 650; }
+.botao--principal:hover { background: var(--ouro-forte); }
+.botao--perigo { background: var(--perigo-solido); border-color: transparent; color: #FFFFFF; font-weight: 650; }
+.botao--perigo:hover { background: color-mix(in srgb, var(--perigo-solido) 86%, black); }
+.botao--discreto { background: transparent; border-color: transparent; color: var(--tinta-2); }
+.botao--discreto:hover { background: var(--realce); color: var(--tinta); }
+.botao--discreto.negativo, .botao--discreto.negativo:hover { color: var(--negativo); }
+.botao--grande { min-height: 52px; padding: var(--e2) var(--e5); font-size: var(--texto-g); }
+.botao--largo { width: 100%; }
+.botao--icone { width: 40px; padding: 0; flex: none; }
+.lateral__acoes .botao { justify-content: flex-start; padding: 0 var(--e3); }
+.lateral__acoes .tecla { margin-left: auto; }
+/* No botão dourado, a tecla do atalho usa a cor do texto dele. */
+.botao--principal .tecla { color: inherit; border-color: currentColor; }
+.lateral__acoes .botao[aria-current='page'] { color: var(--numero-chave); border-color: var(--ouro); }
+
+/* Botão com cara de texto, para nomes que abrem um registro. */
+.link {
+  background: none; border: 0; padding: 0; text-align: left; font-weight: 550; line-height: inherit;
+  color: var(--tinta); text-decoration: underline; text-decoration-color: var(--tinta-3); text-underline-offset: 3px;
+}
+.link:hover { text-decoration-color: currentColor; }
+
+.voltar {
+  display: inline-flex; align-items: center; gap: var(--e1); min-height: 40px;
+  color: var(--tinta-2); text-decoration: none; font-weight: 550;
+}
+.voltar:hover { color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; }
+
+/* --- Campos --- */
+.campos { display: grid; gap: var(--e4); grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+.campos > * { grid-column: span 12; }
+@media (min-width: 560px) {
+  .campos > .c3 { grid-column: span 3; }
+  .campos > .c4 { grid-column: span 4; }
+  .campos > .c5 { grid-column: span 5; }
+  .campos > .c6 { grid-column: span 6; }
+  .campos > .c7 { grid-column: span 7; }
+  .campos > .c8 { grid-column: span 8; }
+}
+
+.campo, .campo__area { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.campo__rotulo { font-size: var(--texto-p); font-weight: 550; color: var(--tinta-2); line-height: 1.35; }
+.campo__opcional { font-weight: 400; color: var(--tinta-3); }
+.campo__ajuda { font-size: var(--texto-p); color: var(--tinta-2); line-height: 1.4; }
+.campo__erro { font-size: var(--texto-p); color: var(--negativo); line-height: 1.4; font-weight: 550; }
+.campo__erro::before { content: '! '; font-weight: 800; }
+
+.entrada {
+  width: 100%; min-width: 0; min-height: var(--toque); padding: 9px var(--e3);
+  background-color: var(--fundo); color: var(--tinta); border: 1px solid var(--linha-campo); border-radius: var(--raio);
+}
+:root[data-tema='claro'] .entrada { background-color: #FFFFFF; }
+.entrada::placeholder { color: var(--tinta-3); opacity: 1; }
+.entrada:focus-visible { outline-offset: 0; border-color: transparent; border-radius: var(--raio); }
+.entrada:disabled { opacity: .6; cursor: not-allowed; }
+.entrada[aria-invalid='true'] { border-color: var(--negativo); box-shadow: inset 0 0 0 1px var(--negativo); }
+textarea.entrada { min-height: 88px; resize: vertical; line-height: 1.5; }
+/* A setinha é um SVG embutido: um arquivo a menos para carregar. */
+select.entrada {
+  appearance: none; padding-right: 36px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A9AEB6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+:root[data-tema='claro'] select.entrada {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234F555E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+select.entrada option { background: var(--superficie); color: var(--tinta); }
+
+/* Dinheiro e taxa: o símbolo fica fixo, e a pessoa digita só o número. */
+.entrada-com-sinal { position: relative; display: block; }
+.entrada-com-sinal > .entrada { font-variant-numeric: tabular-nums; }
+.entrada-com-sinal > .sinal { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; color: var(--tinta-2); pointer-events: none; }
+.entrada-com-sinal--antes > .sinal { left: var(--e3); }
+.entrada-com-sinal--antes > .entrada { padding-left: 40px; }
+.entrada-com-sinal--depois > .sinal { right: var(--e3); }
+.entrada-com-sinal--depois > .entrada { padding-right: 34px; }
+
+.marcar { display: flex; align-items: center; gap: var(--e3); min-height: var(--toque); cursor: pointer; }
+.marcar input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--tinta); }
+
+/* Mostra que o valor veio de fábrica e ainda não foi confirmado pelo dono. */
+.exemplo {
+  display: inline-block; font-size: .75rem; font-weight: 550; line-height: 1; padding: 3px 6px; border-radius: 4px;
+  background: var(--atencao-fundo); color: var(--atencao); vertical-align: 1px;
+}
+
+/* --- Escolha entre poucas opções, lado a lado --- */
+.segmentos { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); }
+.segmento {
+  min-height: 34px; padding: 0 var(--e3); border: 0; border-radius: 4px; background: transparent; color: var(--tinta-2);
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+}
+.segmento:hover { color: var(--tinta); }
+.segmento[aria-pressed='true'], .segmento[aria-current='true'], .segmento[aria-checked='true'] {
+  background: var(--realce); color: var(--tinta); font-weight: 650; box-shadow: inset 0 0 0 1px var(--linha-campo);
+}
+
+/* --- Abas de uma seção --- */
+.abas { display: flex; gap: var(--e5); border-bottom: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; }
+.abas::-webkit-scrollbar { display: none; }
+.aba {
+  position: relative; display: inline-flex; align-items: center; gap: var(--e2); min-height: var(--toque);
+  color: var(--tinta-2); text-decoration: none; white-space: nowrap;
+}
+.aba:hover { color: var(--tinta); }
+.aba:focus-visible { outline-offset: -2px; }
+.aba[aria-current='page'] { color: var(--tinta); font-weight: 650; }
+.aba[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--tinta); }
+
+@media (max-width: 959px) {
+  .botao { min-height: var(--toque); }
+  .botao--icone { width: var(--toque); }
+  .segmento, .voltar { min-height: var(--toque); }
+  .link { min-height: 28px; }
+  /* Abaixo de 16 px o iPhone aproxima a tela sozinho ao tocar no campo. */
+  .entrada { font-size: 1rem; }
+}
+
+/* ==========================================================================
+   5. Superfícies e números
+   ========================================================================== */
+.painel { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: var(--e5); min-width: 0; }
+.painel--justo { padding: 0; overflow: hidden; }
+.painel__cabeca { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e2) var(--e4); margin-bottom: var(--e4); }
+.painel--justo > .painel__cabeca { margin: 0; padding: var(--e4) var(--e5); }
+@media (max-width: 719px) {
+  .painel { padding: var(--e4); }
+  .painel--justo { padding: 0; }
+  .painel--justo > .painel__cabeca { padding: var(--e4); }
+}
+
+/* Números lado a lado, separados por um fio. No lugar de vários cartões.
+   No celular ficam dois por linha, e um que sobre sozinho ocupa a linha toda. */
+.faixa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--linha); border-block: 1px solid var(--linha); }
+.faixa__item { background: var(--fundo); padding: var(--e4) var(--e4) var(--e4) 0; min-width: 0; display: grid; gap: 2px; align-content: start; }
+@media (max-width: 719px) {
+  .faixa__item:nth-child(even) { padding-left: var(--e4); }
+  .faixa__item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 720px) {
+  .faixa { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .faixa__item + .faixa__item { padding-left: var(--e4); }
+}
+.painel .faixa__item { background: var(--superficie); }
+a.faixa__item, button.faixa__item { text-decoration: none; border: 0; text-align: left; }
+a.faixa__item:hover, button.faixa__item:hover { background: var(--elevado); }
+.faixa__rotulo { color: var(--tinta-2); font-size: var(--texto-p); line-height: 1.35; }
+.faixa__valor { font-size: 1.5rem; font-weight: 600; font-stretch: 85%; line-height: 1.25; white-space: nowrap; }
+.faixa__nota { color: var(--tinta-2); font-size: var(--texto-p); line-height: 1.4; }
+
+/* O número mais importante da tela. Só um por tela usa o dourado. */
+.numero-chave {
+  color: var(--numero-chave); font-weight: 600; font-stretch: 85%; line-height: 1.05; letter-spacing: -.01em;
+  font-size: clamp(2.25rem, 1.7rem + 2.4vw, 3.25rem); white-space: nowrap;
+}
+.numero-grande { font-weight: 600; font-stretch: 85%; line-height: 1.1; font-size: clamp(1.625rem, 1.35rem + 1.2vw, 2.125rem); white-space: nowrap; }
+
+.variacao { display: inline-flex; align-items: center; gap: 4px; font-size: var(--texto-p); font-weight: 550; line-height: 1.4; }
+.variacao .icone { width: 1em; height: 1em; stroke-width: 2.6; }
+.variacao--igual { color: var(--tinta-2); font-weight: 400; }
+
+/* Rótulo à esquerda, valor à direita: resumo de venda, ficha de cliente. */
+.ficha { display: grid; gap: 0; }
+.ficha > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e4); padding: 9px 0; border-top: 1px solid var(--linha); }
+.ficha > div:first-child { border-top: 0; }
+.ficha dt { color: var(--tinta-2); }
+.ficha dd { text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
+.ficha__total { font-weight: 650; font-size: var(--texto-g); }
+.ficha__total dt { color: var(--tinta); }
+
+.selo {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 6px; border-radius: 4px;
+  font-size: var(--texto-p); font-weight: 550; line-height: 1.35; white-space: nowrap;
+  background: var(--realce); color: var(--tinta);
+}
+.selo .icone { width: 1.05em; height: 1.05em; }
+.selo--positivo { background: var(--positivo-fundo); color: var(--positivo); }
+.selo--negativo { background: var(--negativo-fundo); color: var(--negativo); }
+.selo--atencao { background: var(--atencao-fundo); color: var(--atencao); }
+
+.progresso { height: 8px; border-radius: 4px; background: var(--realce); overflow: hidden; }
+.progresso__feito { height: 100%; background: var(--tinta-2); border-radius: 4px; min-width: 2px; }
+.progresso--positivo .progresso__feito { background: var(--positivo); }
+.progresso--negativo .progresso__feito { background: var(--negativo); }
+.progresso--atencao .progresso__feito { background: var(--atencao); }
+
+/* Tela sem nada: diz o que é e o que fazer agora. */
+.vazio { display: grid; justify-items: center; gap: var(--e2); padding: var(--e7) var(--e4); text-align: center; }
+.vazio .icone { width: 28px; height: 28px; color: var(--tinta-3); stroke-width: 1.6; }
+.vazio__texto { color: var(--tinta-2); max-width: 44ch; }
+.vazio .botao { margin-top: var(--e2); }
+
+/* Observação dentro de uma tela ou janela. */
+.nota { display: flex; gap: var(--e3); padding: var(--e3) var(--e4); border-radius: var(--raio); background: var(--elevado); line-height: 1.45; }
+.nota > .icone { margin-top: .1em; color: var(--tinta-2); }
+.nota--atencao { background: var(--atencao-fundo); }
+.nota--atencao > .icone { color: var(--atencao); }
+.nota--negativo { background: var(--negativo-fundo); }
+.nota--negativo > .icone { color: var(--negativo); }
+.nota--positivo { background: var(--positivo-fundo); }
+.nota--positivo > .icone { color: var(--positivo); }
+
+/* ==========================================================================
+   6. Tabelas e listas
+   ========================================================================== */
+.tabela-area { overflow-x: auto; }
+.tabela { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tabela th, .tabela td { padding: 11px var(--e3); text-align: left; vertical-align: middle; }
+.tabela th:first-child, .tabela td:first-child { padding-left: var(--e5); }
+.tabela th:last-child, .tabela td:last-child { padding-right: var(--e5); }
+.tabela thead th { font-size: var(--texto-p); font-weight: 550; color: var(--tinta-2); white-space: nowrap; border-bottom: 1px solid var(--linha); }
+.tabela tbody tr + tr > * { border-top: 1px solid var(--linha); }
+.tabela tbody th { font-weight: inherit; }
+.tabela .direita { text-align: right; white-space: nowrap; }
+.tabela__acoes > div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--e2); }
+@media (min-width: 960px) { .tabela__acoes .botao { min-height: 34px; } }
+/* No tablet, as colunas ficam mais juntas e o título pode quebrar em duas
+   linhas, para a tabela aparecer inteira sem rolar para o lado. A seta fica
+   só na coluna que está em ordem. */
+@media (min-width: 720px) and (max-width: 1199px) {
+  .tabela :is(th, td):not(:first-child) { padding-left: var(--e2); }
+  .tabela :is(th, td):not(:last-child) { padding-right: var(--e2); }
+  .tabela thead th, .tabela thead .direita { white-space: normal; vertical-align: bottom; }
+  .tabela__ordenar { text-align: inherit; }
+  .tabela__ordenar:not([data-ativa]) .icone { display: none; }
+}
+.tabela tr:is([data-acao], [data-endereco]) { cursor: pointer; }
+.tabela tr:is([data-acao], [data-endereco]):hover { background: var(--elevado); }
+.tabela tfoot td, .tabela tfoot th { border-top: 1px solid var(--linha-campo); font-weight: 650; }
+.tabela--solta th:first-child, .tabela--solta td:first-child { padding-left: 0; }
+.tabela--solta th:last-child, .tabela--solta td:last-child { padding-right: 0; }
+
+.tabela__ordenar { background: none; border: 0; padding: var(--e1) 0; font-weight: 550; display: inline-flex; align-items: center; gap: 4px; color: inherit; }
+.tabela__ordenar:hover, .tabela__ordenar[data-ativa] { color: var(--tinta); }
+.tabela__ordenar .icone { width: 1em; height: 1em; }
+.tabela__ordenar:not([data-ativa]) .icone { opacity: .55; }
+.direita .tabela__ordenar { flex-direction: row-reverse; }
+
+/* No celular cada linha vira um bloco: o nome em cima e, embaixo, cada valor
+   com o título da coluna ao lado. Sem rolar para o lado. */
+@media (max-width: 719px) {
+  .tabela--empilha, .tabela--empilha tbody, .tabela--empilha tr, .tabela--empilha td, .tabela--empilha tbody th, .tabela--empilha tfoot { display: block; }
+  .tabela--empilha thead { display: none; }
+  .tabela--empilha tr { padding: var(--e3) var(--e4); }
+  .tabela--empilha tbody tr + tr > * { border-top: 0; }
+  .tabela--empilha tbody tr + tr, .tabela--empilha tfoot tr { border-top: 1px solid var(--linha); }
+  .tabela--empilha.tabela--solta tr { padding-inline: 0; }
+  .tabela--empilha tr > * { padding: 3px 0 !important; border: 0 !important; text-align: left; }
+  .tabela--empilha tr > [data-titulo] { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e4); }
+  .tabela--empilha tr > [data-titulo]::before { content: attr(data-titulo); color: var(--tinta-2); font-size: var(--texto-p); font-weight: 400; text-align: left; white-space: normal; }
+  .tabela--empilha tr > .tabela__principal { font-size: var(--texto); font-weight: 550; padding-bottom: var(--e1) !important; }
+  .tabela--empilha tr > .tabela__some { display: none; }
+  .tabela--empilha tr > .tabela__acoes { padding: var(--e2) 0 var(--e1) !important; }
+  .tabela__acoes > div { justify-content: flex-start; }
+}
+
+/* Só existe no celular, onde os títulos das colunas somem. */
+.tabela__ordem { display: none; }
+@media (max-width: 719px) {
+  .tabela__ordem { display: flex; align-items: center; gap: var(--e3); padding: var(--e3) var(--e4); border-bottom: 1px solid var(--linha); white-space: nowrap; }
+}
+
+.lista > li, .lista__item { display: flex; align-items: center; gap: var(--e3); min-height: 56px; padding: var(--e2) 0; border-top: 1px solid var(--linha); }
+.lista > li:first-child, .lista__item:first-child { border-top: 0; }
+.lista__texto { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.lista__fim { display: flex; align-items: center; gap: var(--e2); text-align: right; }
+
+.paginacao { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e2) var(--e4); padding: var(--e3) var(--e5); border-top: 1px solid var(--linha); }
+@media (max-width: 719px) { .paginacao { padding: var(--e3) var(--e4); } }
+
+/* ==========================================================================
+   7. Busca que sugere, pagamento e quantidade
+   ========================================================================== */
+.buscador { position: relative; min-width: 0; }
+.buscador__campo { position: relative; }
+.buscador__campo > .icone { position: absolute; left: var(--e3); top: 50%; transform: translateY(-50%); color: var(--tinta-2); pointer-events: none; }
+.buscador__campo > .entrada { padding-left: 40px; }
+.buscador__lista {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: min(340px, 46vh); overflow-y: auto;
+  background: var(--elevado); border: 1px solid var(--linha-campo); border-radius: var(--raio); box-shadow: var(--sombra); padding: var(--e1);
+}
+/* Em uma janela a lista ocupa lugar de verdade: flutuando, seria cortada pela borda. */
+.janela .buscador__lista { position: static; margin-top: var(--e1); box-shadow: none; }
+.buscador__opcao { display: flex; align-items: center; gap: var(--e3); min-height: var(--toque); padding: 6px var(--e3); border-radius: 4px; cursor: pointer; }
+.buscador__opcao[aria-selected='true'] { background: var(--realce); box-shadow: inset 0 0 0 1px var(--linha-campo); }
+.buscador__opcao[aria-disabled='true'] { cursor: not-allowed; color: var(--tinta-3); }
+.buscador__nada { padding: var(--e3); color: var(--tinta-2); }
+.buscador__escolhido {
+  display: flex; align-items: center; gap: var(--e2); min-height: var(--toque); padding: var(--e1) var(--e1) var(--e1) var(--e3);
+  border: 1px solid var(--linha); background: var(--elevado); border-radius: var(--raio);
+}
+.buscador__escolhido .botao { min-height: 36px; }
+@media (max-width: 959px) {
+  .buscador__escolhido { padding-block: 0; }
+  .buscador__escolhido .botao { min-height: var(--toque); }
+}
+
+.pagamento { display: grid; gap: var(--e3); }
+.pagamento__formas { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: var(--e2); }
+.pagamento__forma { flex-direction: column; gap: 2px; min-height: 60px; padding: var(--e2) var(--e1); font-size: var(--texto-p); }
+.pagamento__forma .icone { width: 20px; height: 20px; color: var(--tinta-2); }
+.pagamento__linha { display: grid; gap: var(--e3); padding: var(--e3); border: 1px solid var(--linha); border-radius: var(--raio); }
+.pagamento__cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
+.pagamento__campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--e3); align-items: start; }
+
+.quantidade { display: inline-flex; gap: 2px; }
+.quantidade .entrada { width: 52px; min-height: 0; padding-inline: var(--e1); text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   8. Janelas e avisos
+   ========================================================================== */
+.janela {
+  width: min(560px, calc(100vw - 48px)); max-width: none; max-height: min(860px, calc(100dvh - 48px)); padding: 0;
+  border: 1px solid var(--linha); border-radius: 10px; background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra);
+}
+.janela[open] { display: flex; flex-direction: column; }
+.janela--estreita { width: min(440px, calc(100vw - 48px)); }
+.janela--larga { width: min(860px, calc(100vw - 48px)); }
+.janela::backdrop { background: var(--veu); }
+.janela:focus { outline: none; }   /* recebe o foco só para o leitor de tela anunciar o título */
+.janela__cabeca { display: flex; align-items: center; gap: var(--e3); padding: var(--e3) var(--e3) var(--e3) var(--e5); border-bottom: 1px solid var(--linha); }
+.janela__titulo { flex: 1; min-width: 0; font-size: 1.1875rem; font-weight: 650; font-stretch: 88%; line-height: 1.3; }
+.janela__forma { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.janela__corpo { padding: var(--e5); overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.janela__pe { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--e2); padding: var(--e3) var(--e5); border-top: 1px solid var(--linha); background: var(--superficie); }
+.janela__pe > .a-esquerda { margin-right: auto; }
+
+/* No celular a janela sobe de baixo e usa a largura toda. */
+@media (max-width: 719px) {
+  .janela { width: 100vw; max-height: calc(100dvh - 24px); margin: auto 0 0; border-radius: 12px 12px 0 0; border-width: 1px 0 0; }
+  .janela--larga { height: calc(100dvh - 24px); }
+  .janela__cabeca { padding-left: var(--e4); padding-right: var(--e2); }
+  .janela__corpo { padding: var(--e4); }
+  .janela__pe { padding: var(--e3) var(--e4) calc(var(--e3) + env(safe-area-inset-bottom)); }
+  .janela__pe > .botao { flex: 1 1 auto; }
+  .janela__pe > .a-esquerda { flex: 0 0 auto; }
+}
+
+.avisos {
+  position: fixed; inset: auto var(--e5) var(--e5) auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible;
+  display: grid; gap: var(--e2); width: min(400px, calc(100vw - 32px)); z-index: 60;
+}
+.avisos:empty { display: none; }
+.aviso {
+  display: flex; align-items: center; gap: var(--e3); padding: var(--e2) var(--e2) var(--e2) var(--e4); min-height: 52px;
+  background: var(--elevado); color: var(--tinta); border: 1px solid var(--linha-campo); border-radius: var(--raio); box-shadow: var(--sombra);
+}
+.aviso > .icone { color: var(--positivo); }
+.aviso--negativo > .icone { color: var(--negativo); }
+.aviso--atencao > .icone { color: var(--atencao); }
+.aviso__texto { flex: 1; line-height: 1.4; }
+@media (max-width: 959px) {
+  .avisos { inset: auto var(--e4) calc(var(--barra-inferior) + var(--e3)) var(--e4); width: auto; }
+  /* Com uma janela aberta vai para o alto: embaixo estão os botões dela. */
+  .janela .avisos { inset: var(--e3) var(--e4) auto; }
+}
+/* A barra com o botão principal não pode ficar coberta. No celular o aviso sobe
+   um pouco. No computador vai para o alto, porque a barra muda de altura. */
+body:has(.barra-fixa) > .avisos { bottom: calc(var(--barra-inferior) + 84px); }
+@media (min-width: 960px) {
+  body:has(.barra-fixa) > .avisos { inset: calc(64px + var(--e4)) var(--e5) auto auto; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .janela[open] { animation: subir .16s ease-out; }
+  .aviso { animation: subir .16s ease-out; }
+  @keyframes subir { from { opacity: 0; transform: translateY(10px); } }
+}
+
+/* ==========================================================================
+   9. Etiqueta da OS: o elemento marcante do sistema
+   Imita a etiqueta de papel presa ao aparelho na bancada: cantos cortados,
+   furo do barbante e o número grande, para achar de longe.
+   ========================================================================== */
+.etiqueta { position: relative; min-width: 0; filter: var(--papel-sombra); }
+.etiqueta__papel {
+  position: relative; display: grid; gap: var(--e1); height: 100%; align-content: start;
+  padding: var(--e3) var(--e4) var(--e3) 46px; background: var(--papel); color: var(--papel-tinta); border-radius: 3px;
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 calc(100% - 22px), 0 22px);
+}
+.etiqueta__papel::before {
+  content: ''; position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%;
+  background: var(--fundo); box-shadow: 0 0 0 4px color-mix(in srgb, var(--papel-tinta) 22%, var(--papel));
+}
+.painel .etiqueta__papel::before, .janela .etiqueta__papel::before { background: var(--superficie); }
+.etiqueta__topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e2); }
+.etiqueta__numero {
+  font-size: 3.125rem; font-weight: 800; font-stretch: 75%; line-height: .9; letter-spacing: -.005em; font-variant-numeric: tabular-nums;
+  background: none; border: 0; padding: 0; color: inherit; text-align: left; text-decoration: none;
+}
+a.etiqueta__numero:hover, button.etiqueta__numero:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.etiqueta__status { font-size: .75rem; font-weight: 650; line-height: 1.25; text-align: right; color: var(--papel-tinta-2); max-width: 10ch; }
+.etiqueta__modelo { font-weight: 700; line-height: 1.3; margin-top: 2px; }
+.etiqueta__defeito {
+  font-size: var(--texto-p); line-height: 1.35; color: var(--papel-tinta-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.etiqueta__pe {
+  display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0 var(--e3);
+  margin-top: var(--e1); padding-top: 7px; border-top: 1px dashed var(--papel-linha); font-size: var(--texto-p); line-height: 1.4;
+}
+.etiqueta__prazo { font-weight: 700; }
+.etiqueta__acoes { display: flex; gap: var(--e2); margin-top: var(--e1); }
+.etiqueta__acoes .botao { flex: 1; background: transparent; color: var(--papel-tinta); border-color: var(--papel-tinta-2); font-size: var(--texto-p); }
+.etiqueta__acoes .botao:hover { background: color-mix(in srgb, var(--papel-tinta) 10%, transparent); }
+.etiqueta :focus-visible { outline-color: var(--papel-tinta); }
+/* Atrasada: a faixa vermelha só reforça. O texto do prazo já diz "atrasada". */
+.etiqueta--atrasada .etiqueta__papel { box-shadow: inset 0 5px 0 var(--papel-negativo); padding-top: 17px; }
+.etiqueta--atrasada .etiqueta__prazo { color: var(--papel-negativo); }
+.etiqueta--pronta .etiqueta__status { color: var(--papel-positivo); }
+
+/* Balança como se estivesse pendurada pelo furo. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .etiqueta { transform-origin: 22px 50%; transition: transform .22s ease-out; }
+  .etiqueta--viva:hover { transform: rotate(-.7deg); }
+}
+
+/* ==========================================================================
+   10. Gráficos
+   ========================================================================== */
+.grafico { display: grid; gap: var(--e3); min-width: 0; }
+.grafico__cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); flex-wrap: wrap; min-height: 32px; }
+.grafico__cabeca .botao { min-height: 32px; padding: 0 var(--e2); margin-right: calc(-1 * var(--e2)); font-size: var(--texto-p); }
+.grafico__area { position: relative; min-width: 0; }
+.grafico__area canvas { display: block; }
+.legenda { display: flex; flex-wrap: wrap; gap: var(--e1) var(--e4); font-size: var(--texto-p); color: var(--tinta-2); }
+.legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.legenda__cor { width: 12px; height: 12px; border-radius: 3px; background: var(--grafico-base); }
+.legenda__cor--destaque { background: var(--grafico-destaque); }
+/* Dez linhas e meia: a metade que sobra mostra que a tabela rola. */
+.grafico__tabela { max-height: 525px; overflow: auto; }
+.grafico__tabela .tabela thead th { position: sticky; top: 0; background: var(--superficie); }
+@media (max-width: 959px) { .grafico__cabeca .botao { min-height: var(--toque); } }
+
+/* ==========================================================================
+   11. Utilidades de arrumação
+   ========================================================================== */
+.pilha { display: grid; gap: var(--e4); min-width: 0; }
+.pilha > * { min-width: 0; }
+.pilha--g { gap: var(--e5); }
+.pilha--p { gap: var(--e2); }
+.linha { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e2) var(--e3); }
+.linha--entre { justify-content: space-between; }
+/* Ícone e frase: se a frase quebrar, o ícone continua ao lado da primeira linha. */
+.com-icone { display: flex; gap: var(--e2); line-height: 1.45; }
+.com-icone > .icone { margin-top: .1em; }
+.linha--fim { justify-content: flex-end; }
+.cresce { flex: 1 1 220px; min-width: 0; }
+
+/* A primeira linha de cada seção: busca e filtros à esquerda, ação à direita. */
+.barra { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e3); }
+.barra__fim { margin-left: auto; display: flex; gap: var(--e2); flex-wrap: wrap; }
+.barra > .entrada { width: auto; }
+.barra .cresce .entrada, .barra .cresce.entrada { width: 100%; }
+@media (max-width: 719px) {
+  .barra__fim { margin-left: 0; flex: 1 1 100%; }
+  .barra__fim > .botao { flex: 1; }
+  .barra > select.entrada { flex: 1 1 130px; }
+}
+/* Na barra, campos e botões têm a mesma altura. */
+@media (min-width: 960px) { .barra .entrada { min-height: 40px; padding-block: 7px; } }
+
+.busca { flex: 1 1 240px; max-width: 380px; }
+
+/* Filtros: à vista no computador, atrás de um botão no celular. */
+.filtros { display: contents; }
+.filtros__botao { display: none; }
+.filtros__campos { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e3); }
+.filtros__campos .entrada { width: auto; max-width: 240px; }
+@media (max-width: 719px) {
+  .busca { max-width: none; flex-basis: 170px; }
+  .filtros__botao { display: inline-flex; }
+  .filtros__campos { display: none; flex: 1 1 100%; }
+  .filtros--abertos .filtros__campos { display: grid; }
+  .filtros__campos .entrada { width: 100%; max-width: none; }
+}
+
+/* Total e botão principal sempre à mão em telas compridas. Fica presa embaixo e,
+   no celular, logo acima do menu. Coloque depois da .pilha, e não dentro dela:
+   dentro de uma grade, "sticky" só anda dentro da própria linha. */
+.barra-fixa {
+  position: sticky; bottom: var(--barra-inferior); z-index: 10; margin-top: var(--e5); padding: var(--e3) var(--e5);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e2) var(--e4);
+  background: var(--superficie); border: 1px solid var(--linha); border-bottom: 0; border-radius: var(--raio) var(--raio) 0 0;
+}
+/* Sem a sobra no fim da tela, a barra não sobe quando a rolagem chega ao fim. */
+.tela:has(.barra-fixa) { padding-bottom: 0; }
+@media (max-width: 959px) {
+  .barra-fixa { margin-inline: calc(-1 * var(--e4)); padding-inline: var(--e4); border-width: 1px 0 0; border-radius: 0; }
+}
+
+.dois { display: grid; gap: var(--e5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1040px) {
+  .dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dois--maior { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+}
+
+.seletor-periodo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e2) var(--e3); }
+.seletor-periodo > select { display: none; }
+.seletor-periodo__datas { display: flex; align-items: center; gap: var(--e2); }
+.seletor-periodo__datas .entrada { min-height: 40px; width: auto; }
+@media (max-width: 1099px) {
+  .seletor-periodo { width: 100%; }
+  .seletor-periodo > .segmentos { display: none; }
+  .seletor-periodo > select.entrada { display: block; width: 100%; }
+  .seletor-periodo__datas { width: 100%; }
+  .seletor-periodo__datas .entrada { flex: 1; }
+}
+
+/* ==========================================================================
+   12. Impressão: só o documento vai para o papel
+   ========================================================================== */
+#area-impressao { display: none; }
+
+/* O papel é sempre branco com texto preto, mesmo no tema escuro. */
+.papel { background: #FFFFFF; color: #000000; font-size: 10.5pt; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.papel h1 { font-size: 16pt; font-weight: 700; font-stretch: 85%; line-height: 1.2; }
+.papel h2 { font-size: 12.5pt; font-weight: 700; line-height: 1.3; }
+.papel table { width: 100%; border-collapse: collapse; }
+.papel th, .papel td { padding: 4pt 6pt 4pt 0; text-align: left; vertical-align: top; border-bottom: .5pt solid #999999; }
+.papel .direita { text-align: right; padding-right: 0; white-space: nowrap; }
+.papel tr { break-inside: avoid; }
+.papel thead { display: table-header-group; }
+.papel--80mm { width: 80mm; padding: 3mm 4mm; font-size: 9pt; }
+/* Fora da vista, só para medir a altura do comprovante antes de imprimir. */
+#area-impressao.papel--medindo { display: block; position: absolute; left: -9999px; top: 0; }
+
+@media print {
+  html, body { background: #FFFFFF !important; }
+  body.imprimindo > *:not(#area-impressao) { display: none !important; }
+  body.imprimindo > #area-impressao { display: block; }
+  /* Ctrl+P direto do navegador: imprime a tela sem os menus. */
+  .lateral, .topo, .inferior, .recado, .avisos { display: none !important; }
+  .app { display: block; }
+}

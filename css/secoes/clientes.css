@@ -1,0 +1,33 @@
+/* Seção Clientes: só o que a base não resolve. */
+
+/* --- Lista --- */
+/* inline-block tira o telefone do sublinhado do nome, que está no mesmo link. */
+.clientes-apoio { display: inline-block; font-weight: 400; }
+.clientes-apoio.negativo { color: var(--negativo); }
+.clientes-zero { color: var(--tinta-3); }
+.clientes-regra { max-width: 80ch; }
+
+/* --- Listas de aniversário, compras e consertos --- */
+.clientes-lista { padding: 0 var(--e5); border-top: 1px solid var(--linha); }
+.clientes-registro { text-decoration: none; padding-block: var(--e1); }
+.clientes-dia { display: grid; flex: 0 0 84px; }
+.clientes-fim { flex-direction: column; align-items: flex-end; gap: var(--e1); }
+/* Uma venda com dez itens não empurra as outras: o resto está na tela dela. */
+.clientes-resumo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* --- Detalhe --- */
+.clientes-nome { font-size: var(--texto-xg); overflow-wrap: anywhere; }
+.clientes-dados { display: flex; flex-wrap: wrap; gap: var(--e3) var(--e6); }
+.clientes-observacoes { flex: 1 1 320px; max-width: 75ch; }
+.clientes-observacoes dd { white-space: pre-line; overflow-wrap: anywhere; }
+
+@media (max-width: 719px) {
+  .clientes-lista { padding-inline: var(--e4); }
+  /* Quem não deve não precisa de uma linha dizendo zero. */
+  .clientes-tabela td:has(.clientes-zero) { display: none !important; }
+  .clientes-tabela td > span { text-align: right; }
+  /* O botão desce para baixo do nome: ao lado, o nome quebraria em três linhas. */
+  .clientes-aniversario { flex-wrap: wrap; }
+  .clientes-aniversario > .botao { margin: 0 0 var(--e1) calc(84px + var(--e3)); }
+  .clientes-observacoes { flex-basis: 100%; }
+}

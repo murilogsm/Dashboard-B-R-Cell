@@ -1,0 +1,24 @@
+/* Seção Relatórios. Na tela, quase tudo vem da base. Aqui fica o papel. */
+
+/* No tablet, oito colunas com valores de um ano só cabem com a letra menor. */
+@media (min-width: 720px) and (max-width: 1099px) {
+  .tela-relatorios .tabela { font-size: var(--texto-p); }
+}
+
+.relatorios-papel header { margin-bottom: 12pt; }
+.relatorios-papel h2 { margin: 2pt 0 4pt; }
+
+/* Letra um pouco menor: são até oito colunas na largura de uma folha A4. */
+.relatorios-papel table { font-size: 9.5pt; }
+.relatorios-papel thead th { vertical-align: bottom; border-bottom: 1pt solid #000000; }
+
+/* Sem este espaço, dois valores compridos encostariam um no outro. */
+.relatorios-papel .direita { padding-left: 9pt; }
+
+/* O total fecha a tabela, e não vai sozinho para outra página. */
+.relatorios-papel__total { font-weight: 700; break-before: avoid; }
+/* Precisa ser mais grosso que o fio da linha de cima. Empatado, vence o de cima. */
+.relatorios-papel .relatorios-papel__total td { border-top: 1.5pt solid #000000; border-bottom: 0; }
+.relatorios-papel__total td:first-child { white-space: nowrap; }
+
+.relatorios-papel__explicacao { margin-top: 8pt; font-size: 9pt; }

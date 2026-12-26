@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste das contas</title>
+  <link rel="stylesheet" href="../css/base.css">
+</head>
+<body>
+  <main class="tela">
+    <div class="pilha pilha--g" id="resultado"><p>Rodando os testes…</p></div>
+  </main>
+
+  <script src="../js/formatos.js"></script>
+  <script src="../js/modelos.js"></script>
+  <script src="../js/banco.js"></script>
+  <script src="../js/calculos.js"></script>
+  <script src="../js/operacoes.js"></script>
+  <script src="contas.js"></script>
+  <script>
+    /* Os testes usam uma memória de mentira: não encostam nos dados da loja. */
+    const resultados = Testes.rodar();
+    const falhas = resultados.filter(teste => !teste.passou);
+    const grupos = [...new Set(resultados.map(teste => teste.grupo))];
+    const mostrar = valor => (typeof valor === 'string' ? valor : JSON.stringify(valor));
+
+    document.getElementById('resultado').innerHTML = html`
+      <h1 class="numero-grande">${resultados.length - falhas.length} de ${resultados.length} testes passaram</h1>
+      ${grupos.map(grupo => html`
+        <section class="painel">
+          <h2 class="titulo">${grupo}</h2>
+          <ul class="lista">
+            ${resultados.filter(teste => teste.grupo === grupo).map(teste => html`
+              <li>
+                <span class="selo selo--${teste.passou ? 'positivo' : 'negativo'}">${teste.passou ? 'Passou' : 'Falhou'}</span>
+                <span class="lista__texto"><span>${teste.nome}</span>
+                  <span class="apoio">${teste.passou ? mostrar(teste.obtido) : `Esperado ${mostrar(teste.esperado)}, obtido ${mostrar(teste.obtido)}`}</span></span>
+              </li>`)}
+          </ul>
+        </section>`)}`.toString();
+  </script>
+</body>
+</html>
