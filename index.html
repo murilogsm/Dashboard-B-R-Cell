@@ -24,11 +24,12 @@
   <script src="js/formatos.js"></script>
   <script src="js/modelos.js"></script>
   <script src="js/reserva.js"></script>
+  <script src="js/migracoes.js"></script>
   <script src="js/banco.js"></script>
-  <script>document.documentElement.dataset.tema = Banco.lerPreferencia('tema', 'escuro');</script>
+  <script src="js/tema.js"></script>
 </head>
 <body>
-  <a class="pular" href="#tela" onclick="document.getElementById('tela').focus(); return false">Ir para o conteúdo</a>
+  <a class="pular" href="#tela">Ir para o conteúdo</a>
 
   <div class="app">
     <aside class="lateral"></aside>
@@ -50,9 +51,9 @@
   <script src="js/tela.js"></script>
   <script src="js/componentes.js"></script>
   <script src="js/dialogos.js"></script>
+  <script src="js/pdf.js"></script>
   <script src="js/documentos.js"></script>
   <script src="js/app.js"></script>
-  <script src="js/dados-exemplo.js"></script>
 
   <!-- Seções: uma por arquivo, em qualquer ordem. -->
   <script src="js/secoes/inicio.js"></script>
@@ -67,7 +68,10 @@
   <script src="js/secoes/documentos.js"></script>
 
   <!-- "async": sem internet, o sistema abre na hora e mostra tabelas no lugar
-       dos gráficos. Quando a biblioteca chega, os gráficos aparecem. -->
-  <script async src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" onload="Componentes.redesenharGraficos()"></script>
+       dos gráficos. Quando a biblioteca chega, os gráficos aparecem. O navegador
+       recusa o arquivo se ele não for exatamente o conferido ("integrity"). Para
+       trocar a versão, mude aqui e no vercel.json. -->
+  <script async id="biblioteca-de-graficos" src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"
+    integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
 </body>
 </html>

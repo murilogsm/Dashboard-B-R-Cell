@@ -14,10 +14,6 @@ const Operacoes = (() => {
     return registro;
   }
 
-  /* Um exemplo que o dono edita passa a ser um registro dele. Sem isso,
-     "Apagar e começar" levaria junto o que ele acabou de corrigir. */
-  const semMarcaDeExemplo = registro => ({ ...registro, exemplo: undefined });
-
   function exigirTexto(texto, mensagem, campo) {
     const limpo = String(texto ?? '').trim();
     if (!limpo) throw new ErroDeRegra(mensagem, campo);
@@ -92,8 +88,7 @@ const Operacoes = (() => {
     const saldo = produto.estoque + quantidade;
     if (saldo < 0) throw new ErroDeRegra(`O estoque de ${produto.nome} ficaria negativo.`, 'quantidade');
     const custo = extras.custo ?? produto.custo;
-    /* Mexer no estoque não transforma um produto de exemplo em produto real. */
-    Banco.salvar('produtos', { id: produtoId, estoque: saldo, custo, exemplo: produto.exemplo });
+    Banco.salvar('produtos', { id: produtoId, estoque: saldo, custo });
     return Banco.salvar('movimentacoes', { produtoId, tipo, quantidade, saldo, data: Datas.agora(), ...extras, custo });
   }
 
@@ -351,7 +346,7 @@ const Operacoes = (() => {
           ? 'Esta OS já foi entregue. Para mudar algo, cancele a venda dela primeiro.'
           : 'Esta OS está cancelada. Reabra antes de alterar.');
       }
-      const os = { pecas: [], servicos: [], desconto: 0, ...semMarcaDeExemplo(anterior), ...dados };
+      const os = { pecas: [], servicos: [], desconto: 0, ...anterior, ...dados };
       if (!os.clienteId) throw new ErroDeRegra('Escolha o cliente.', 'clienteId');
       os.modelo = exigirTexto(os.modelo, 'Digite o modelo do aparelho.', 'modelo');
       os.defeito = exigirTexto(os.defeito, 'Descreva o defeito.', 'defeito');
@@ -473,7 +468,7 @@ const Operacoes = (() => {
   function salvarConta(dados) {
     return Banco.transacao(() => {
       const anterior = dados.id ? exigir('contas', dados.id, 'esta conta') : null;
-      const conta = { status: 'aberta', ...semMarcaDeExemplo(anterior), ...dados };
+      const conta = { status: 'aberta', ...anterior, ...dados };
       conta.descricao = exigirTexto(conta.descricao, 'Descreva a conta.', 'descricao');
       exigirValor(conta.valor);
       if (!Datas.valido(conta.vencimento)) throw new ErroDeRegra('Informe a data de vencimento.', 'vencimento');
@@ -532,7 +527,7 @@ const Operacoes = (() => {
     return Banco.transacao(() => {
       const { serieId } = exigir('contas', contaId, 'esta conta');
       Banco.listar('contas', c => c.serieId && c.serieId === serieId).forEach(c =>
-        Banco.salvar('contas', { id: c.id, recorrente: false, exemplo: c.exemplo }));
+        Banco.salvar('contas', { id: c.id, recorrente: false }));
     });
   }
 
@@ -599,7 +594,7 @@ const Operacoes = (() => {
       id: contaId, valorPago: Banco.buscar('contas', contaId).valorPago - valor,
       status: vendas.length ? 'cancelada' : 'aberta', quitadaEm: null
     });
-    vendas.forEach(({ id, exemplo }) => Banco.salvar('vendas', { id, comissaoPaga: 0, comissaoContaId: null, exemplo }));
+    vendas.forEach(({ id }) => Banco.salvar('vendas', { id, comissaoPaga: 0, comissaoContaId: null }));
   }
 
   /* ======================================================================
@@ -658,21 +653,21 @@ const Operacoes = (() => {
       linha.vendaIds.forEach(id => {
         const venda = Banco.buscar('vendas', id);
         const { valor } = Calculos.comissaoDaVenda(venda);
-        Banco.salvar('vendas', { id, comissaoPaga: valor, comissaoContaId: conta.id, exemplo: venda.exemplo });
+        Banco.salvar('vendas', { id, comissaoPaga: valor, comissaoContaId: conta.id });
       });
       return pagarConta(conta.id, { valor: linha.aPagar, forma });
     });
   }
 
   /* Passe só os campos que o dono mudou ou confirmou: eles deixam de aparecer
-     marcados como exemplo. */
+     marcados como pendentes. */
   function salvarConfiguracoes(mudancas) {
     const nomeDoGrupo = { taxaDebito: 'taxas', taxasCredito: 'taxas', comissaoVendedor: 'comissoes', comissaoTecnico: 'comissoes' };
     const confirmados = Object.keys(mudancas).map(campo => nomeDoGrupo[campo] || campo);
     const atuais = Calculos.configuracoes();
     return Banco.salvar('configuracoes', {
       ...atuais, ...mudancas, id: 'loja',
-      exemplos: atuais.exemplos.filter(campo => !confirmados.includes(campo))
+      pendentes: atuais.pendentes.filter(campo => !confirmados.includes(campo))
     });
   }
 

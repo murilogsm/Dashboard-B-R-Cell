@@ -887,7 +887,7 @@
     const { aberta, aPagar } = Calculos.ordem(os);
     const botao = (acao, nome, texto, classe = '') => html`
       <button type="button" class="botao ${classe}" data-acao="${acao}" data-id="${os.id}">${icone(nome)}${texto}</button>`;
-    const impressao = botao('imprimir', 'imprimir', 'Imprimir OS');
+    const impressao = botao('imprimir', 'imprimir', 'Imprimir ou salvar PDF');
     const mensagem = botao('mensagem', 'mensagem', 'Avisar no WhatsApp');
     if (os.status === 'entregue') return html`${botoesDaEntregue(os, retornos, botao)}${impressao}${mensagem}`;
     if (!aberta) return html`${botao('escolher-status', 'desfazer', 'Reabrir OS', 'botao--principal')}${impressao}${mensagem}`;
@@ -1156,7 +1156,7 @@
   };
 
   const naoEncontrada = () => Componentes.vazio({
-    icone: 'ferramenta', titulo: 'OS não encontrada', texto: 'O endereço pode estar errado, ou a OS era um exemplo que foi apagado.',
+    icone: 'ferramenta', titulo: 'OS não encontrada', texto: 'O endereço pode estar errado, ou esta OS foi feita em outro aparelho.',
     botao: { texto: 'Ver as ordens de serviço', endereco: App.endereco('ordens') }
   });
 

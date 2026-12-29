@@ -5,7 +5,7 @@
      #/configuracoes/taxas       3. Taxas da maquininha
      #/configuracoes/equipe      4. Equipe e comissões
      #/configuracoes/mensagens   5. Mensagens do WhatsApp
-     #/configuracoes/backup      6. Backup, exemplos e recomeço
+     #/configuracoes/backup      6. Backup e recomeço
    O registro das abas e das ações fica no fim do arquivo.
    ========================================================================== */
 (() => {
@@ -21,11 +21,13 @@
     textos: {}        // { pronto: 'Olá, {cliente}!…' }
   });
 
-  /* O valor veio de fábrica, e o dono ainda não confirmou? */
-  const ehExemplo = nome => Calculos.configuracoes().exemplos.includes(nome);
+  /* O dono ainda não preencheu, ou não confirmou o que já vem escrito? */
+  const pendente = nome => Calculos.configuracoes().pendentes.includes(nome);
+  const PREENCHER = nome => pendente(nome) && 'preencher';
+  const CONFERIR = nome => pendente(nome) && 'confira';
 
   /* Grava só o que foi passado: os campos das outras abas continuam marcados
-     como exemplo até o dono passar por eles. */
+     até o dono passar por eles. */
   function salvar(mudancas, aviso) {
     Operacoes.salvarConfiguracoes(mudancas);
     limparRascunho();
@@ -58,10 +60,10 @@
   const logoAtual = () => rascunho.logo ?? Calculos.configuracoes().logo;
   const logoMudou = () => logoAtual() !== Calculos.configuracoes().logo;
 
-  const CAMPOS_DE_EXEMPLO_DA_LOJA = ['whatsapp', 'endereco', 'garantiaDias', 'termoGarantia'];
+  const PENDENCIAS_DA_LOJA = ['whatsapp', 'endereco', 'garantiaDias', 'termoGarantia'];
 
   function desenharLoja() {
-    const exemplos = CAMPOS_DE_EXEMPLO_DA_LOJA.filter(ehExemplo).length;
+    const faltam = PENDENCIAS_DA_LOJA.filter(pendente).length;
     return html`
       <form data-ao-enviar="salvar-loja" data-avisar-ao-sair="${logoMudou() && 'sim'}" novalidate>
         <div class="dois dois--maior">
@@ -70,7 +72,7 @@
           ${painelDaGarantia()}
         </div>
         <div class="barra-fixa">
-          <span class="apoio">${exemplos > 0 && Texto.plural(exemplos, 'valor de exemplo', 'valores de exemplo')}</span>
+          <span class="apoio">${faltam > 0 && `Falta conferir ${Texto.plural(faltam, 'campo', 'campos')}`}</span>
           <button class="botao botao--principal configuracoes-salvar">Salvar dados da loja</button>
         </div>
       </form>`;
@@ -86,11 +88,11 @@
             nome: 'nomeLoja', rotulo: 'Nome', valor: nomeLoja, obrigatorio: 'Digite o nome da loja.', classe: 'c6', atributos: { maxlength: 40 }
           })}
           ${campo({
-            nome: 'whatsapp', rotulo: 'WhatsApp', tipo: 'telefone', valor: whatsapp, exemplo: ehExemplo('whatsapp'), classe: 'c6',
+            nome: 'whatsapp', rotulo: 'WhatsApp', tipo: 'telefone', valor: whatsapp, marca: PREENCHER('whatsapp'), classe: 'c6',
             obrigatorio: 'Digite o número com DDD, como (65) 90000-0101.'
           })}
           ${campo({
-            nome: 'endereco', rotulo: 'Endereço', valor: endereco, exemplo: ehExemplo('endereco'), obrigatorio: 'Digite o endereço da loja.',
+            nome: 'endereco', rotulo: 'Endereço', valor: endereco, marca: PREENCHER('endereco'), obrigatorio: 'Digite o endereço da loja.',
             atributos: { maxlength: 140 }, ajuda: 'Sai nos comprovantes e na mensagem que avisa que o aparelho está pronto.'
           })}
           ${campo({
@@ -107,11 +109,11 @@
         <h2 class="titulo">Garantia</h2>
         <div class="campos">
           ${campo({
-            nome: 'garantiaDias', rotulo: 'Garantia padrão, em dias', tipo: 'inteiro', valor: garantiaDias, exemplo: ehExemplo('garantiaDias'),
+            nome: 'garantiaDias', rotulo: 'Garantia padrão, em dias', tipo: 'inteiro', valor: garantiaDias, marca: CONFERIR('garantiaDias'),
             obrigatorio: 'Digite quantos dias. Sem garantia, digite 0.', classe: 'c6', atributos: { maxlength: 4 }, ajuda: 'Já vem preenchida em cada OS nova.'
           })}
           ${campo({
-            nome: 'termoGarantia', rotulo: 'Termo de garantia', tipo: 'texto-longo', valor: termoGarantia, exemplo: ehExemplo('termoGarantia'),
+            nome: 'termoGarantia', rotulo: 'Termo de garantia', tipo: 'texto-longo', valor: termoGarantia, marca: CONFERIR('termoGarantia'),
             obrigatorio: 'Escreva o termo de garantia.', atributos: { rows: 6 },
             ajuda: 'Sai impresso na OS. No lugar de {dias} entra o número de dias da garantia.'
           })}
@@ -233,7 +235,7 @@
           <h2 class="titulo">Meta do mês</h2>
           ${campoDinheiro({
             nome: 'metaMensal', rotulo: 'Quanto a loja quer vender por mês', valor: Calculos.configuracoes().metaMensal || null, seVazio: 0,
-            exemplo: ehExemplo('metaMensal'), ajuda: 'Vale para todos os meses, até você mudar. Deixe em branco para ficar sem meta.'
+            marca: PREENCHER('metaMensal'), ajuda: 'Vale para todos os meses, até você mudar. Deixe em branco para ficar sem meta.'
           })}
           <div class="linha"><button class="botao botao--principal">Salvar meta</button></div>
         </form>
@@ -312,7 +314,7 @@
         <div class="dois dois--maior">
           <section class="painel painel--justo">
             <div class="painel__cabeca">
-              <h2 class="titulo">Taxas da maquininha ${ehExemplo('taxas') && html`<span class="exemplo">exemplo</span>`}</h2>
+              <h2 class="titulo">Taxas da maquininha ${Componentes.marca(PREENCHER('taxas'))}</h2>
               <div class="linha">
                 <span class="apoio" aria-hidden="true">Parcelar em até</span>
                 ${Componentes.quantidade({
@@ -331,7 +333,7 @@
           </section>
         </div>
         <div class="barra-fixa">
-          <span class="apoio">${ehExemplo('taxas') && 'Confira cada taxa'}</span>
+          <span class="apoio">${pendente('taxas') && 'Sem as taxas, o lucro das vendas no cartão sai maior do que é'}</span>
           <button class="botao botao--principal configuracoes-salvar">Salvar taxas</button>
         </div>
       </form>`;
@@ -410,7 +412,7 @@
   }
 
   const nomeComMarcas = pessoa => html`
-    ${pessoa.nome} ${pessoa.exemplo && html`<span class="exemplo">exemplo</span>`}
+    ${pessoa.nome}
     ${!pessoa.ativo && Componentes.selo('Desativada', 'neutro', 'desligar')}`;
 
   /* Cada função só ganha a comissão do que faz. */
@@ -436,7 +438,7 @@
   function comissaoPadrao() {
     const config = Calculos.configuracoes();
     const taxa = (nome, rotulo, ajuda) => campo({
-      nome, rotulo, ajuda, tipo: 'taxa', valor: config[nome], exemplo: ehExemplo('comissoes'), obrigatorio: 'Digite a comissão. Se não houver, digite 0.'
+      nome, rotulo, ajuda, tipo: 'taxa', valor: config[nome], marca: PREENCHER('comissoes'), obrigatorio: 'Digite a comissão. Se não houver, digite 0.'
     });
     return html`
       <form class="painel pilha" data-ao-enviar="salvar-comissoes" data-avisar-ao-sair novalidate>
@@ -497,8 +499,8 @@
   }
 
   function reativarPessoa({ dataset: { id } }) {
-    const { nome, exemplo } = Banco.buscar('equipe', id);
-    Banco.salvar('equipe', { id, ativo: true, exemplo });
+    const { nome } = Banco.buscar('equipe', id);
+    Banco.salvar('equipe', { id, ativo: true });
     Componentes.aviso(`${nome} voltou para as listas de escolha`);
   }
 
@@ -536,8 +538,8 @@
             <h2 class="titulo">Como o cliente recebe</h2>
             <p class="configuracoes-balao">${previaDaMensagem()}</p>
             <p class="apoio">Nome, aparelho e valores são de exemplo. Antes de enviar, você ainda pode mudar o texto.</p>
-            ${ehExemplo('endereco') && textoAtual().includes('{endereco}') && Componentes.nota(html`
-              O endereço ainda é de exemplo e não vai na mensagem. <a class="link" href="${App.endereco('configuracoes', 'loja')}">Preencher o endereço</a>`, 'atencao')}
+            ${!Calculos.configuracoes().endereco && textoAtual().includes('{endereco}') && Componentes.nota(html`
+              O endereço da loja ainda não foi preenchido e não vai na mensagem. <a class="link" href="${App.endereco('configuracoes', 'loja')}">Preencher o endereço</a>`, 'atencao')}
           </section>
         </div>
         <div class="barra-fixa">
@@ -614,7 +616,7 @@
   }
 
   /* ======================================================================
-     6. Backup, exemplos e recomeço
+     6. Backup e recomeço
      ====================================================================== */
   const NOMES = {
     vendas: 'Vendas', itens: 'Itens vendidos', ordens: 'Ordens de serviço', clientes: 'Clientes', produtos: 'Produtos', servicos: 'Serviços',
@@ -631,7 +633,6 @@
       <div class="dois">
         <div class="pilha pilha--g">
           ${painelDoBackup()}
-          ${Banco.temExemplos() && painelDosExemplos()}
         </div>
         <div class="pilha pilha--g">
           ${painelDeRestaurar()}
@@ -657,12 +658,6 @@
         <div><button type="button" class="botao botao--principal botao--grande configuracoes-baixar" data-acao="baixar-backup">${icone('baixar')}Baixar backup</button></div>
         <p>Os dados da loja estão só neste navegador. Guarde o arquivo em outro lugar: um pendrive ou o Google Drive.</p>
       </section>`;
-  }
-
-  function baixarBackup() {
-    const { nome, conteudo } = Operacoes.fazerBackup();
-    Componentes.baixar(nome, conteudo, 'application/json');
-    Componentes.aviso(`Backup baixado: ${nome}. Agora guarde uma cópia fora deste aparelho.`);
   }
 
   /* --- Restaurar --------------------------------------------------------- */
@@ -723,7 +718,7 @@
         <button type="button" class="botao" data-acao="fechar-janela" autofocus>Voltar</button>
         <button type="button" class="botao botao--perigo" data-acao="restaurar">Restaurar backup</button>`,
       acoes: {
-        'guardar-atual': () => { baixarBackup(); guardou = true; },
+        'guardar-atual': () => { Dialogos.baixarBackup(); guardou = true; },
         'restaurar': () => {
           Banco.importar(texto);
           Operacoes.gerarRecorrentes();
@@ -766,32 +761,6 @@
   function diferenca(quantos) {
     if (!quantos) return html`<span class="apoio">igual</span>`;
     return quantos > 0 ? `+${Numeros.inteiro(quantos)}` : html`<span class="negativo">−${Numeros.inteiro(-quantos)}</span>`;
-  }
-
-  /* --- Exemplos ---------------------------------------------------------- */
-  const painelDosExemplos = () => html`
-    <section class="painel pilha">
-      <h2 class="titulo">Dados de exemplo</h2>
-      <p>O sistema veio com vendas, OS e clientes inventados para você conhecer as telas. Apague antes de começar a usar. O que você cadastrou fica.</p>
-      <div class="linha"><button type="button" class="botao" data-acao="apagar-exemplos">Apagar os exemplos</button></div>
-    </section>`;
-
-  async function confirmarApagarExemplos() {
-    const antes = contar();
-    const { apagados, mantidos, depois } = Banco.ensaiar(() => ({ ...Banco.apagarExemplos(), depois: contar() }));
-    const confirmou = await Componentes.confirmar({
-      titulo: 'Apagar os exemplos?', botao: 'Apagar os exemplos',
-      texto: html`
-        <p>Saem ${Numeros.inteiro(apagados)} dados de exemplo. O que você cadastrou e as configurações ficam.</p>
-        ${mantidos > 0 && html`<p>${Texto.plural(mantidos, 'exemplo que você já usou também fica', 'exemplos que você já usou também ficam')}.</p>`}
-        <dl class="ficha">${Object.keys(NOMES).filter(tipo => antes[tipo] > depois[tipo]).map(tipo => html`
-          <div><dt>${NOMES[tipo]}</dt><dd>${Numeros.inteiro(antes[tipo] - depois[tipo])}</dd></div>`)}</dl>`
-    });
-    if (!confirmou) return;
-    Banco.apagarExemplos();
-    Componentes.aviso('Exemplos apagados. O sistema está pronto para a sua loja.', {
-      acao: ehExemplo('whatsapp') && { texto: 'Preencher dados da loja', fazer: () => App.irPara('configuracoes', 'loja') }
-    });
   }
 
   /* --- Espaço e recomeço ------------------------------------------------- */
@@ -842,7 +811,7 @@
         <button type="button" class="botao" data-acao="fechar-janela">Voltar</button>
         <button type="button" class="botao botao--perigo" data-acao="confirmar-palavra">${botao}</button>`,
       acoes: {
-        'baixar-backup': baixarBackup,
+        'baixar-backup': Dialogos.baixarBackup,
         'baixar-danificado': () => Componentes.baixar(`br-cell-danificado-${Datas.hoje()}.txt`, Banco.textoGravado(), 'text/plain'),
         'confirmar-palavra': ({ form }) => {
           if (form.elements.palavra.value.trim().toUpperCase() !== 'APAGAR') throw new ErroDeRegra('Escreva APAGAR para confirmar.', 'palavra');
@@ -898,10 +867,10 @@
      Abas, ações e registro
      ====================================================================== */
   const PARTES = {
-    loja: { texto: 'Loja', desenhar: desenharLoja, pendente: () => CAMPOS_DE_EXEMPLO_DA_LOJA.some(ehExemplo) },
-    meta: { texto: 'Meta', desenhar: desenharMeta, pendente: () => ehExemplo('metaMensal') },
-    taxas: { texto: 'Taxas', desenhar: desenharTaxas, pendente: () => ehExemplo('taxas') },
-    equipe: { texto: 'Equipe', desenhar: desenharEquipe, pendente: () => ehExemplo('comissoes') },
+    loja: { texto: 'Loja', desenhar: desenharLoja, pendente: () => PENDENCIAS_DA_LOJA.some(pendente) },
+    meta: { texto: 'Meta', desenhar: desenharMeta, pendente: () => pendente('metaMensal') },
+    taxas: { texto: 'Taxas', desenhar: desenharTaxas, pendente: () => pendente('taxas') },
+    equipe: { texto: 'Equipe', desenhar: desenharEquipe, pendente: () => pendente('comissoes') },
     mensagens: { texto: 'Mensagens', desenhar: desenharMensagens, pendente: () => false },
     backup: { texto: 'Backup', desenhar: desenharBackup, pendente: () => backupAtrasado() || Banco.situacao() !== 'ok' }
   };
@@ -916,7 +885,7 @@
       </div>`;
   }
 
-  /* Leva o dono, no primeiro dia, às abas que ainda têm valores de exemplo. */
+  /* Leva o dono, no primeiro dia, às abas que ainda faltam preencher. */
   const PONTO = html`<span class="configuracoes-ponto"></span><span class="so-leitor">, precisa de atenção</span>`;
 
   const naoEncontrada = () => Componentes.vazio({
@@ -976,9 +945,8 @@
       'voltar-ao-original': () => { rascunho.textos[modelo] = textoOriginal(); },
       'salvar-mensagens': salvarMensagens,
 
-      'baixar-backup': baixarBackup,
+      'baixar-backup': Dialogos.baixarBackup,
       'escolher-backup': lerBackup,
-      'apagar-exemplos': confirmarApagarExemplos,
       'apagar-tudo': confirmarApagarTudo,
       'recomecar': confirmarRecomeco,
       'atualizar-pagina': () => location.reload()

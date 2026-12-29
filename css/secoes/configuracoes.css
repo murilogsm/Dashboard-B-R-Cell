@@ -1,13 +1,13 @@
 /* Seção Configurações: só o que a base não resolve. */
 
-/* A aba tem algo para conferir: valores de exemplo ou backup atrasado. */
+/* A aba tem algo para conferir: campos pendentes ou backup atrasado. */
 .configuracoes-ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--atencao); }
 
 /* Na barra de baixo, quem se aperta é o texto ao lado, e não o botão. */
 .configuracoes-salvar { flex: none; }
 
 /* --- Loja --- */
-/* Com a marca de exemplo ou sem ela, o rótulo tem a mesma altura. Senão os
+/* Com a marca de pendente ou sem ela, o rótulo tem a mesma altura. Senão os
    campos lado a lado ficam desalinhados. */
 .configuracoes-dados .campo__rotulo { min-height: 20px; }
 

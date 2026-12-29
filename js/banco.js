@@ -23,11 +23,9 @@ const Banco = (() => {
   const APLICATIVO = 'br-cell-dashboard';
 
   /* Versão do formato dos dados. Ao mudar o formato: some 1 aqui e escreva em
-     MIGRACOES como transformar o pacote antigo no novo. Exemplo:
-       1: pacote => pacote.tabelas.clientes.forEach(c => { c.email = ''; })
-     Campos novos com valor padrão não precisam de migração (veja Modelos). */
-  const VERSAO = 1;
-  const MIGRACOES = {};
+     migracoes.js como transformar o pacote antigo no novo. Campos novos com
+     valor padrão não precisam de migração (veja Modelos). */
+  const VERSAO = 2;
 
   /* A OS começa em 1001 para não ser confundida com o número da venda. */
   const PRIMEIRO_NUMERO = { vendas: 1, ordens: 1001 };
@@ -50,7 +48,6 @@ const Banco = (() => {
   let revisao = 0;                // sobe a cada gravação; revela mudanças de outra aba
   let alteracoes = 0;             // sobe a cada mudança na memória; usado como validade de cálculos
   let profundidade = 0;           // quantas transações estão abertas, uma dentro da outra
-  let gravandoExemplos = false;
   let restaurando = false;        // durante a restauração, o que está gravado não importa
   let tamanho = 0;                // caracteres ocupados na última gravação ou leitura
   let textoDasPreferencias = '';  // tema, carrinho aberto... (veja o fim do arquivo)
@@ -75,9 +72,17 @@ const Banco = (() => {
       /* Bloqueado ou sem espaço: abrir() descobre e a tela avisa. */
     }
     const abertura = abrir(armazenamento);
+    pedirParaNaoApagar();
     ligarOutrasAbas();
     copiar(CHAVE_DADOS);
     return abertura;
+  }
+
+  /* Com o disco cheio, o navegador apaga sozinho os dados de sites. Este pedido
+     põe os da loja entre os que só saem se alguém mandar. Pode ser recusado, e
+     nada muda por isso: o backup continua sendo a garantia. */
+  function pedirParaNaoApagar() {
+    window.navigator?.storage?.persist?.().catch(() => {});
   }
 
   /* Abre a partir de um armazenamento já escolhido. Os testes passam um de
@@ -196,9 +201,6 @@ const Banco = (() => {
   }
 
   function gravar() {
-    /* Com o armazenamento bloqueado, os exemplos ainda servem para conhecer o
-       sistema. Eles ficam só na memória, e a tela avisa que nada é salvo. */
-    if (situacao === 'bloqueado' && gravandoExemplos) return;
     if (situacao !== 'ok' && !(restaurando && situacao === 'danificado')) throw falha(situacao);
     const texto = textoParaGravar(revisao + 1);
     try {
@@ -306,9 +308,7 @@ const Banco = (() => {
         ...mudancas,
         id: mudancas.id || novoId(entidade),
         criadoEm: anterior?.criadoEm || agora,
-        atualizadoEm: agora,
-        /* Um exemplo que o dono alterou passa a ser um registro dele. */
-        exemplo: mudancas.exemplo ?? gravandoExemplos
+        atualizadoEm: agora
       });
       if (contadores[entidade] && !registro.numero) registro.numero = contadores[entidade]++;
       tabela.set(registro.id, congelar(registro));
@@ -333,8 +333,7 @@ const Banco = (() => {
       if (!registro) return 'excluido';
       if (estaEmUso(entidade, id)) {
         if (!('ativo' in registro)) throw new ErroDeRegra('Este registro já foi usado e não pode ser apagado.');
-        /* Desativar não transforma um exemplo em registro do dono. */
-        salvar(entidade, { id, ativo: false, exemplo: registro.exemplo });
+        salvar(entidade, { id, ativo: false });
         return 'desativado';
       }
       dependentes(entidade, id).forEach(([outra, dependente]) => tabelas[outra].delete(dependente.id));
@@ -377,70 +376,8 @@ const Banco = (() => {
   }
 
   /* ----------------------------------------------------------------------
-     Dados de exemplo e recomeço
+     Recomeço
      ---------------------------------------------------------------------- */
-  function gravarExemplos(acao) {
-    gravandoExemplos = true;
-    try {
-      return transacao(acao);
-    } finally {
-      gravandoExemplos = false;
-    }
-  }
-
-  const temExemplos = () => Modelos.ENTIDADES.some(entidade =>
-    entidade !== 'configuracoes' && [...tabelas[entidade].values()].some(registro => registro.exemplo));
-
-  /* Apaga os exemplos, menos os que um registro de verdade ainda usa: vender
-     um produto de exemplo não pode deixar a venda sem produto. Esses passam a
-     ser da loja, senão o recado "Estes dados são de exemplo" nunca iria embora.
-     Devolve quantos saíram e quantos ficaram: { apagados, mantidos }. */
-  function apagarExemplos() {
-    return transacao(() => {
-      const manter = registrosEmUsoReal();
-      let apagados = 0;
-      let mantidos = 0;
-      for (const [entidade, tabela] of Object.entries(tabelas)) {
-        if (entidade === 'configuracoes') continue;
-        for (const [id, registro] of tabela) {
-          if (!registro.exemplo) continue;
-          if (manter.has(id)) {
-            salvar(entidade, { id, exemplo: false });
-            mantidos += 1;
-          } else {
-            tabela.delete(id);
-            apagados += 1;
-          }
-        }
-      }
-      reiniciarContadores();
-      alteracoes += 1;
-      return { apagados, mantidos };
-    });
-  }
-
-  function registrosEmUsoReal() {
-    const manter = new Set();
-    const fila = [];
-    const incluir = (entidade, registro) => {
-      if (!registro || manter.has(registro.id)) return;
-      manter.add(registro.id);
-      fila.push([entidade, registro]);
-    };
-    for (const entidade of Modelos.ENTIDADES) {
-      listar(entidade, registro => !registro.exemplo).forEach(registro => incluir(entidade, registro));
-    }
-    while (fila.length) {
-      const [entidade, registro] = fila.shift();
-      Modelos.referencias(entidade, registro).forEach(r => incluir(r.entidade, buscar(r.entidade, r.id)));
-      /* Uma venda só faz sentido com seus itens e pagamentos. */
-      if (entidade === 'vendas') {
-        ['itens', 'pagamentos'].forEach(filha => listar(filha, { vendaId: registro.id }).forEach(r => incluir(filha, r)));
-      }
-    }
-    return manter;
-  }
-
   function reiniciarContadores() {
     for (const entidade of Object.keys(PRIMEIRO_NUMERO)) {
       const maior = Math.max(PRIMEIRO_NUMERO[entidade] - 1, ...listar(entidade).map(r => r.numero));
@@ -510,10 +447,16 @@ const Banco = (() => {
     if (pacote.versao > VERSAO) {
       return { valido: false, erros: ['Este backup é de uma versão mais nova do sistema. Atualize antes de restaurar.'] };
     }
-    const novas = conferirTabelas(migrar({ ...pacote, tabelas: pacote.dados }).tabelas, erros);
+    let atualizado = null;
+    try {
+      atualizado = migrar({ ...pacote, tabelas: pacote.dados });
+    } catch {
+      return { valido: false, erros: ['Este backup foi alterado: não deu para passar os dados para a versão de hoje.'] };
+    }
+    const novas = conferirTabelas(atualizado.tabelas, erros);
     if (!erros.length) conferirReferencias(novas, erros);
     if (!erros.length && !novas.configuracoes.has('loja')) erros.push('Este backup está sem as configurações da loja.');
-    if (!erros.length && !numeracaoCerta(novas, pacote.contadores)) {
+    if (!erros.length && !numeracaoCerta(novas, atualizado.contadores)) {
       erros.push('Este backup foi alterado: a contagem das vendas ou das OS não bate.');
     }
     return {
@@ -524,7 +467,7 @@ const Banco = (() => {
       resumo: contar(novas),
       resumoAtual: contar(tabelas),
       tabelas: novas,
-      contadores: pacote.contadores
+      contadores: atualizado.contadores
     };
   }
 
@@ -626,7 +569,7 @@ const Banco = (() => {
 
   return {
     iniciar, abrir, listar, buscar, nome, salvar, excluir, transacao, ensaiar, novoId,
-    exportar, importar, examinarBackup, gravarExemplos, temExemplos, apagarExemplos, apagarTudo, recomecar, textoGravado,
+    exportar, importar, examinarBackup, apagarTudo, recomecar, textoGravado,
     lerPreferencia, guardarPreferencia, espacoUsado,
     aoMudar: ouvinte => ouvintes.push(ouvinte),
     alteracoes: () => alteracoes,

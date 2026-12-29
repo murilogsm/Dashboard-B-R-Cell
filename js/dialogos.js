@@ -138,5 +138,14 @@ const Dialogos = (() => {
     });
   }
 
-  return { cliente, abrirCaixa, valor, baixarConta };
+  /* ----------------------------------------------------------------------
+     Backup
+     ---------------------------------------------------------------------- */
+  function baixarBackup() {
+    const { nome, conteudo } = Operacoes.fazerBackup();
+    Componentes.baixar(nome, conteudo, 'application/json');
+    Componentes.aviso(`Backup baixado: ${nome}. Agora guarde uma cópia fora deste aparelho.`);
+  }
+
+  return { cliente, abrirCaixa, valor, baixarConta, baixarBackup };
 })();

@@ -70,30 +70,33 @@ const Listas = {
   periodos: {
     'hoje': 'Hoje',
     'ontem': 'Ontem',
+    'esta-semana': 'Esta semana',
     '7-dias': '7 dias',
     '30-dias': '30 dias',
     'este-mes': 'Este mês',
     'mes-passado': 'Mês passado',
+    'este-semestre': 'Este semestre',
     'este-ano': 'Este ano',
     'personalizado': 'Personalizado'
   }
 };
 
 /* --------------------------------------------------------------------------
-   Configurações com que o sistema começa. Os campos citados em "exemplos"
-   aparecem marcados como exemplo até o dono salvar o valor de verdade.
+   Configurações com que o sistema começa. O que só a loja sabe começa em
+   branco. Os campos citados em "pendentes" ficam marcados na tela até o dono
+   preencher ou confirmar.
    -------------------------------------------------------------------------- */
 const CONFIGURACAO_INICIAL = {
   id: 'loja',
   nomeLoja: 'B&R Cell',
-  whatsapp: '65900000000',
-  endereco: 'Rua Exemplo, 123, Centro, Mato Grosso',
-  metaMensal: 2800000,
-  taxaDebito: 150,
+  whatsapp: '',
+  endereco: '',
+  metaMensal: 0,
+  taxaDebito: 0,
   /* À vista, 2x, 3x… até 12x */
-  taxasCredito: [350, 480, 560, 640, 720, 800, 900, 980, 1060, 1140, 1220, 1300],
-  comissaoVendedor: 300,
-  comissaoTecnico: 1000,
+  taxasCredito: Array(12).fill(0),
+  comissaoVendedor: 0,
+  comissaoTecnico: 0,
   garantiaDias: 90,
   termoGarantia:
     'Garantia de {dias} dias para o serviço e as peças descritos nesta OS, contados a partir da entrega. ' +
@@ -113,7 +116,7 @@ const CONFIGURACAO_INICIAL = {
     'cobranca': 'Olá, {cliente}! Aqui é da {loja}. Consta em aberto o valor de {valor}, com vencimento em {vencimento}. Se já pagou, desconsidere esta mensagem.',
     'aniversario': 'Feliz aniversário, {cliente}! A equipe da {loja} deseja um ótimo dia para você.'
   },
-  exemplos: ['whatsapp', 'endereco', 'metaMensal', 'taxas', 'comissoes', 'garantiaDias', 'termoGarantia']
+  pendentes: ['whatsapp', 'endereco', 'metaMensal', 'taxas', 'comissoes', 'garantiaDias', 'termoGarantia']
 };
 
 const Modelos = (() => {
@@ -215,7 +218,7 @@ const Modelos = (() => {
       taxasCredito: 'numeros',   // posição 0 = à vista, 1 = 2x, 2 = 3x…
       comissaoVendedor: 'inteiro', comissaoTecnico: 'inteiro', garantiaDias: 'inteiro',
       termoGarantia: 'texto', mensagens: 'mapa', ultimoBackupEm: 'momento',
-      exemplos: 'textos'      // campos que ainda estão com valor de exemplo
+      pendentes: 'textos'     // campos que o dono ainda não preencheu ou confirmou
     }
   };
 
@@ -240,8 +243,8 @@ const Modelos = (() => {
   const ehOpcao = (valor, lista) => valor === '' ||
     (Array.isArray(OPCOES[lista]) ? OPCOES[lista].includes(valor) : Object.hasOwn(OPCOES[lista], valor));
 
-  /* Presentes em todo registro. "exemplo" marca os dados fictícios. */
-  const COMUNS = { id: 'chave', criadoEm: 'momento', atualizadoEm: 'momento', exemplo: 'logico' };
+  /* Presentes em todo registro. */
+  const COMUNS = { id: 'chave', criadoEm: 'momento', atualizadoEm: 'momento' };
 
   const ehObjeto = valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor);
   const listaDe = teste => valor => Array.isArray(valor) && valor.every(teste);
@@ -304,7 +307,7 @@ const Modelos = (() => {
     return Object.entries(campos).flatMap(([campo, descricao]) => {
       const [tipo, detalhe] = descricao.split(':');
       if (tipo === 'id' && registro[campo]) return [{ entidade: detalhe, id: registro[campo] }];
-      if (tipo === 'lista') return registro[campo].flatMap(parte => coletar(PARTES[detalhe], parte));
+      if (tipo === 'lista') return (registro[campo] || []).flatMap(parte => coletar(PARTES[detalhe], parte));
       return [];
     });
   }

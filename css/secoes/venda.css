@@ -58,6 +58,10 @@
 .venda-pessoas, .venda-valores { display: grid; gap: var(--e2); }
 /* Rótulo ao lado do campo: a metade da altura, e o pagamento sobe. */
 .venda-pessoas .campo__area { grid-template-columns: 74px minmax(0, 1fr); align-items: center; }
+.venda-vendedor { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px; align-items: center; }
+.venda-vendedor .segmentos { display: flex; }
+.venda-vendedor .segmento { flex: 1 1 auto; justify-content: center; min-height: var(--toque); }
+.venda-vendedor .campo__erro { grid-column: 1 / -1; }
 .venda-pessoas .campo__opcional { display: block; }
 .venda-pessoas .campo__erro { margin-left: 80px; }
 .venda-valores .venda-desconto { width: 190px; }

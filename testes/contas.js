@@ -362,6 +362,33 @@ const Testes = (() => {
       conferir('Restaurar o backup resolve', [Banco.situacao(), JSON.stringify(JSON.parse(Banco.exportar()).dados) === antes], ['ok', true]);
     });
 
+    grupo('Dados de uma versão antiga', () => {
+      /* A versão 1 vinha com uma loja inventada. Aqui, só a venda 7, a Maria e a
+         OS 1060 são da loja. A capinha era exemplo, mas a venda 7 a usa. */
+      const comum = { criadoEm: '2026-12-01T10:00:00', atualizadoEm: '2026-12-01T10:00:00' };
+      const tabelas = {
+        produtos: [{ id: 'p1', nome: 'Capinha', categoria: 'capinhas', preco: 5000, estoque: 3, exemplo: true }, { id: 'p2', nome: 'Cabo', categoria: 'carregadores', preco: 3000, estoque: 9, exemplo: true }],
+        clientes: [{ id: 'c1', nome: 'Inventado', exemplo: true }, { id: 'c2', nome: 'Maria', exemplo: false }],
+        vendas: [{ id: 'v1', numero: 7, total: 5000, exemplo: false }, { id: 'v2', numero: 548, total: 3000, exemplo: true }],
+        itens: [{ id: 'i1', vendaId: 'v1', produtoId: 'p1', nome: 'Capinha', quantidade: 1, exemplo: false }, { id: 'i2', vendaId: 'v2', produtoId: 'p2', nome: 'Cabo', quantidade: 1, exemplo: true }],
+        ordens: [{ id: 'o1', numero: 1060, clienteId: 'c2', exemplo: false }, { id: 'o2', numero: 1059, clienteId: 'c1', exemplo: true }],
+        configuracoes: [{ id: 'loja', nomeLoja: 'B&R Cell', whatsapp: '65900000000', metaMensal: 2800000, taxaDebito: 199, exemplos: ['whatsapp', 'metaMensal'], exemplo: false }]
+      };
+      const antigo = JSON.stringify({ versao: 1, contadores: { vendas: 549, ordens: 1061 }, tabelas: Object.fromEntries(Object.entries(tabelas).map(([nome, registros]) => {
+        const campos = Object.keys({ ...registros[0], ...comum });
+        return [nome, { campos, linhas: registros.map(registro => campos.map(campo => ({ ...comum, ...registro })[campo])) }];
+      })) });
+      memoria.setItem('brcell.dados', `9|${antigo}`);
+      conferir('Abre sem reclamar', Banco.abrir(memoria), { situacao: 'ok', vazio: false });
+      const nomes = lista => Banco.listar(lista).map(registro => registro.nome || registro.numero);
+      conferir('Sai o que era inventado e fica o que é da loja', [nomes('clientes'), nomes('vendas'), nomes('ordens')], [['Maria'], [7], [1060]]);
+      conferir('Fica também o que uma venda da loja usa', [nomes('produtos'), nomes('itens')], [['Capinha'], ['Capinha']]);
+      const loja = Calculos.configuracoes();
+      conferir('Valores inventados saem, e o que o dono preencheu fica', [loja.whatsapp, loja.metaMensal, loja.taxaDebito, loja.pendentes], ['', 0, 199, ['whatsapp', 'metaMensal']]);
+      Operacoes.finalizarVenda({ itens: [{ tipo: 'produto', produtoId: 'p1', quantidade: 1, preco: 5000 }], pagamentos: [{ forma: 'pix', valor: 5000 }] });
+      conferir('A próxima venda segue a numeração da loja', Banco.listar('vendas').map(venda => venda.numero).sort(), [7, 8]);
+    });
+
     grupo('Pagamento com o restante e buscas', () => {
       const completar = lista => Calculos.completarPagamentos(lista, 11700).map(p => reais(p.valor));
       conferir('Sozinho, vale o total', completar([{ forma: 'pix', valor: null }]), ['117,00']);

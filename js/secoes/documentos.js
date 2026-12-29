@@ -25,21 +25,9 @@
      muda a arrumação é o CSS, pela largura do papel.
      ====================================================================== */
 
-  /* O endereço e o WhatsApp de fábrica são inventados. Enquanto o dono não
-     puser os dele, ficam fora de tudo que vai para o cliente. */
-  function dadosDaLoja() {
-    const { exemplos, nomeLoja, logo, documento, endereco, whatsapp } = Calculos.configuracoes();
-    const seForReal = (nome, valor) => (exemplos.includes(nome) ? '' : valor);
-    return {
-      nomeLoja, logo, documento,
-      endereco: seForReal('endereco', endereco),
-      whatsapp: seForReal('whatsapp', whatsapp)
-    };
-  }
-
   /* identificacao: o que diz qual documento é este (número e data). */
   function cabecalho(identificacao) {
-    const { nomeLoja, logo, documento, endereco, whatsapp } = dadosDaLoja();
+    const { nomeLoja, logo, documento, endereco, whatsapp } = Calculos.configuracoes();
     return html`
       <header class="documentos-topo">
         <div class="documentos-loja">
@@ -94,29 +82,30 @@
      Janela com a prévia
      documento e formato são funções: rodam de novo a cada pintura e na hora de
      imprimir, e por isso o papel nunca sai com um dado velho.
+     nome: como o arquivo se chama quando vira PDF.
      ---------------------------------------------------------------------- */
-  function mostrarPrevia({ titulo, documento, formato, antes = () => '', acoes = {} }) {
+  function mostrarPrevia({ titulo, nome, documento, formato, antes = () => '', acoes = {} }) {
     janela({
       titulo, largura: 'larga',
       conteudo: () => html`
-        ${notaSobreExemplos()}
+        ${notaDoQueFalta()}
         <div class="documentos-previa" role="region" aria-label="Prévia do documento" tabindex="0">
           <div class="papel papel--${formato()}">${documento()}</div>
         </div>`,
       rodape: () => html`
         ${antes()}
         <button type="button" class="botao botao--principal" data-acao="imprimir" autofocus>${icone('imprimir')}Imprimir</button>`,
-      acoes: { ...acoes, imprimir: () => Documentos.imprimir(documento(), { formato: formato() }) }
+      acoes: { ...acoes, imprimir: () => Documentos.imprimir(documento(), { formato: formato(), nome }) }
     });
   }
 
   /* Sem isto, o dono procuraria o endereço no papel sem saber por que faltou. */
-  function notaSobreExemplos() {
-    const { exemplos } = Calculos.configuracoes();
-    const faltam = [exemplos.includes('endereco') && 'o endereço', exemplos.includes('whatsapp') && 'o WhatsApp'].filter(Boolean);
+  function notaDoQueFalta() {
+    const { endereco, whatsapp } = Calculos.configuracoes();
+    const faltam = [!endereco && 'o endereço', !whatsapp && 'o WhatsApp'].filter(Boolean);
     return faltam.length > 0 && html`
       <div class="documentos-nota">${Componentes.nota(html`
-        <p>${Texto.maiuscula(faltam.join(' e '))} da loja ainda ${faltam.length > 1 ? 'são' : 'é'} de exemplo e não ${faltam.length > 1 ? 'saem' : 'sai'} no papel.</p>
+        <p>${Texto.maiuscula(faltam.join(' e '))} da loja ainda não ${faltam.length > 1 ? 'foram preenchidos e não saem' : 'foi preenchido e não sai'} no papel.</p>
         <a class="link" href="${App.endereco('configuracoes', 'loja')}">Preencher em Configurações</a>`)}</div>`;
   }
 
@@ -134,6 +123,7 @@
     const { numero } = exigir('vendas', vendaId, 'esta venda');
     mostrarPrevia({
       titulo: `Comprovante da venda ${numero}`,
+      nome: `Venda ${numero}`,
       documento: () => papelDaVenda(Banco.buscar('vendas', vendaId)),
       formato: formatoEscolhido,
       antes: () => html`
@@ -234,11 +224,19 @@
      3. OS impressa
      ====================================================================== */
   function ordem(ordemId) {
-    const { numero } = exigir('ordens', ordemId, 'esta OS');
+    const { numero, clienteId } = exigir('ordens', ordemId, 'esta OS');
+    const nome = [`OS ${numero}`, Banco.nome('clientes', clienteId, '')].filter(Boolean).join(' - ');
+    const documento = () => papelDaOrdem(Banco.buscar('ordens', ordemId));
     mostrarPrevia({
-      titulo: `Impressão da OS ${numero}`,
-      documento: () => papelDaOrdem(Banco.buscar('ordens', ordemId)),
-      formato: () => 'a4'
+      titulo: `Impressão da OS ${numero}`, nome, documento,
+      formato: () => 'a4',
+      antes: () => html`<button type="button" class="botao" data-acao="salvar-pdf">${icone('baixar')}Salvar em PDF</button>`,
+      acoes: {
+        'salvar-pdf': async () => {
+          const arquivo = await Pdf.salvar(documento(), nome);
+          Componentes.aviso(`PDF salvo nos downloads: ${arquivo}`);
+        }
+      }
     });
   }
 
@@ -400,7 +398,7 @@
   /* O valor de cada palavra do modelo. Vazio quer dizer que não há o que pôr ali. */
   function palavrasDaMensagem(pedido) {
     const { venda, os, cliente, conta } = lerPedido(pedido);
-    const { nomeLoja, endereco } = dadosDaLoja();
+    const { nomeLoja, endereco } = Calculos.configuracoes();
     const contas = contasParaCobrar({ conta, venda, cliente });
     const garantiaAte = os?.garantiaDias > 0 && Calculos.ordem(os).garantiaAte;
     const assunto = Listas.statusOS[pedido.tipo] ? os : venda;
@@ -530,14 +528,14 @@
 
   /* O que o dono gostaria de saber antes de mandar. */
   function cuidadosDaMensagem({ tipo, texto, os, venda }) {
-    const { exemplos, mensagens } = Calculos.configuracoes();
+    const { endereco, mensagens } = Calculos.configuracoes();
     const prazoVencido = os?.prazo && os.prazo < Datas.hoje() && texto.includes(Datas.formatar(os.prazo));
     const avisos = [
       tipo === 'comprovante' && venda?.status === 'cancelada' && 'Esta venda foi cancelada.',
       os && tipo === 'aguardando-aprovacao' && !Calculos.ordem(os).total && 'O orçamento desta OS ainda está zerado.',
       prazoVencido && 'O prazo desta OS já passou. Combine outra data antes de enviar.',
-      exemplos.includes('endereco') && mensagens[tipo]?.includes('{endereco}') && html`
-        O endereço da loja ainda é de exemplo e ficou fora da mensagem.
+      !endereco && mensagens[tipo]?.includes('{endereco}') && html`
+        O endereço da loja ainda não foi preenchido e ficou fora da mensagem.
         <a class="link" href="${App.endereco('configuracoes', 'loja')}">Preencher em Configurações</a>`
     ].filter(Boolean);
     return avisos.length > 0 && Componentes.nota(avisos.map(aviso => html`<p>${aviso}</p>`), 'atencao');

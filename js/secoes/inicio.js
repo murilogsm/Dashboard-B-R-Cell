@@ -227,11 +227,10 @@
     const { alvo, vendido, progresso } = Calculos.meta();
     const feito = Math.floor(progresso * 100);   // para baixo: 99,6% ainda não é 100%
     const titulo = `Meta de ${Datas.nomeDoMes(Datas.hoje()).split(' ')[0]}`;
-    const ehExemplo = Calculos.configuracoes().exemplos.includes('metaMensal');
     return html`
       <div class="inicio-meta">
         <div class="linha linha--entre">
-          <h3 class="subtitulo">${titulo} ${ehExemplo && html`<span class="exemplo">exemplo</span>`}</h3>
+          <h3 class="subtitulo">${titulo}</h3>
           <a class="link" href="${App.endereco('configuracoes', 'meta')}">${alvo ? 'Mudar meta' : 'Definir meta'}</a>
         </div>
         ${alvo > 0 && html`
@@ -342,28 +341,34 @@
      ---------------------------------------------------------------------- */
   const lojaVazia = () => !Banco.listar('vendas').length && !Banco.listar('ordens').length;
 
-  /* [campo de exemplos, como aparece na frase, aba das Configurações] */
+  /* [campo de "pendentes", como aparece na frase, aba das Configurações] */
   const A_PREENCHER = [
     ['whatsapp', 'WhatsApp', 'loja'],
     ['endereco', 'endereço', 'loja'],
     ['metaMensal', 'meta do mês', 'meta'],
-    ['taxas', 'taxas da maquininha', 'taxas']
+    ['taxas', 'taxas da maquininha', 'taxas'],
+    ['comissoes', 'comissões', 'equipe']
   ];
 
   function primeirosPassos() {
-    const { exemplos } = Calculos.configuracoes();
-    const faltam = A_PREENCHER.filter(([campo]) => exemplos.includes(campo));
-    const produtos = Banco.listar('produtos', { ativo: true }).length;
+    const { pendentes } = Calculos.configuracoes();
+    const faltam = A_PREENCHER.filter(([campo]) => pendentes.includes(campo));
+    const [equipe, produtos, servicos] = ['equipe', 'produtos', 'servicos'].map(lista => Banco.listar(lista, { ativo: true }).length);
     const passos = [
       {
-        titulo: 'Cadastre os produtos', texto: 'Com o preço, o custo e a quantidade, o sistema calcula o lucro e avisa quando algo está acabando.',
-        botao: 'Cadastrar produtos', destino: App.endereco('estoque'),
-        feito: produtos > 0 && Texto.plural(produtos, 'produto', 'produtos')
-      },
-      {
-        titulo: 'Preencha as Configurações', texto: `Ainda com valor de exemplo: ${faltam.map(([, nome]) => nome).join(', ')}.`,
+        titulo: 'Preencha as Configurações', texto: `Falta preencher: ${faltam.map(([, nome]) => nome).join(', ')}.`,
         botao: 'Abrir Configurações', destino: App.endereco('configuracoes', faltam.length ? faltam[0][2] : 'loja'),
         feito: !faltam.length && 'Preenchidas'
+      },
+      {
+        titulo: 'Cadastre a equipe', texto: 'Cada venda fica no nome de quem vendeu, e cada conserto no nome do técnico.',
+        botao: 'Cadastrar equipe', destino: App.endereco('configuracoes', 'equipe'),
+        feito: equipe > 0 && Texto.plural(equipe, 'pessoa', 'pessoas')
+      },
+      {
+        titulo: 'Cadastre os produtos e os serviços', texto: 'Com o preço, o custo e a quantidade, o sistema calcula o lucro e avisa quando algo está acabando.',
+        botao: 'Cadastrar produtos', destino: App.endereco('estoque'),
+        feito: produtos + servicos > 0 && [produtos && Texto.plural(produtos, 'produto', 'produtos'), servicos && Texto.plural(servicos, 'serviço', 'serviços')].filter(Boolean).join(' e ')
       },
       {
         titulo: 'Faça a primeira venda', texto: 'O faturamento, o lucro e os gráficos aparecem aqui logo depois.',

@@ -183,16 +183,16 @@ const Componentes = (() => {
        seVazio: 0,                        // valor usado se ficar vazio
        opcoes: { chave: 'Texto' },        // só no tipo "escolha"
        semEscolha: 'Todos',               // primeira opção, sem valor
-       exemplo: true,                     // marca como valor de exemplo
+       marca: 'preencher',                // etiqueta amarela ao lado do rótulo
        classe: 'c6',                      // largura dentro de .campos (12 colunas)
        atributos: { maxlength: 40, 'data-ao-mudar': 'filtrar' }
      }) */
-  function campo({ nome, rotulo, tipo = 'texto', valor = null, ajuda, opcional, exemplo, classe = '', ...resto }) {
+  function campo({ nome, rotulo, tipo = 'texto', valor = null, ajuda, opcional, marca: etiqueta, classe = '', ...resto }) {
     const conteudo = tipo === 'marcar'
       ? html`<label class="marcar"><input type="checkbox"${atributosHtml({ name: nome, value: 'sim', checked: Boolean(valor), ...resto.atributos })}><span>${rotulo}</span></label>`
       : html`
         <label class="campo__area">
-          <span class="campo__rotulo">${rotulo}${opcional && html` <span class="campo__opcional">(opcional)</span>`}${exemplo && html` <span class="exemplo">exemplo</span>`}</span>
+          <span class="campo__rotulo">${rotulo}${opcional && html` <span class="campo__opcional">(opcional)</span>`}${etiqueta && html` ${marca(etiqueta)}`}</span>
           ${entrada({ nome, tipo, valor, ...resto })}
         </label>`;
     return html`
@@ -202,6 +202,9 @@ const Componentes = (() => {
         <p class="campo__erro" hidden></p>
       </div>`;
   }
+
+  /* Etiqueta amarela e pequena: "preencher", "confira". Sem texto, não aparece. */
+  const marca = texto => texto && html`<span class="marca-pendente">${texto}</span>`;
 
   const campoDinheiro = opcoes => campo({ ...opcoes, tipo: 'dinheiro' });
 
@@ -987,6 +990,10 @@ const Componentes = (() => {
   /* Chamado quando o Chart.js ou a letra termina de carregar. */
   const redesenharGraficos = () => Tela.ligarVivos(document, 'grafico');
   document.fonts.ready.then(redesenharGraficos);
+  /* "load" de um arquivo não sobe pela página, e por isso é ouvido na descida (true). */
+  document.addEventListener('load', evento => {
+    if (evento.target.id === 'biblioteca-de-graficos') redesenharGraficos();
+  }, true);
 
   /* ======================================================================
      8. Busca com sugestões
@@ -1322,12 +1329,12 @@ const Componentes = (() => {
 
   return {
     icone, tentar, mostrarErros, limparErros,
-    campo, campoDinheiro, entrada, lerCampo, lerFormulario,
+    campo, campoDinheiro, entrada, marca, lerCampo, lerFormulario,
     selo, seloOS, seloConta, seloVenda, nomeDaForma, formasDaVenda, variacao, nota, vazio, abas, segmentos, voltar, busca, filtros, seletorPeriodo, baixar,
     tabela, ordenar, proximaOrdem, paginar, paginacao,
     janela, confirmar, aviso, janelaDaFrente, fecharTodas, atualizarJanelas,
     etiquetaOS, prazoDaOS,
-    grafico, redesenharGraficos,
+    grafico,
     buscador, buscadorDeCliente, buscadorDeItem, pagamento, quantidade
   };
 })();

@@ -274,7 +274,7 @@
   }
 
   const naoEncontrada = () => Componentes.vazio({
-    icone: 'recibo', titulo: 'Venda não encontrada', texto: 'O endereço pode estar errado, ou a venda era um exemplo que foi apagado.',
+    icone: 'recibo', titulo: 'Venda não encontrada', texto: 'O endereço pode estar errado, ou esta venda foi feita em outro aparelho.',
     botao: { texto: 'Ver o histórico de vendas', endereco: App.endereco('historico') }
   });
 

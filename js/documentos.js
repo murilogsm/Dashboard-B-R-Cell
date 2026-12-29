@@ -5,9 +5,10 @@
    ========================================================================== */
 const Documentos = (() => {
 
-  /* conteudo: HTML pronto · formato: "80mm" (bobina) ou "a4".
+  /* conteudo: HTML pronto · formato: "80mm" (bobina) ou "a4" · nome: o que o
+     navegador sugere para o arquivo, se a pessoa escolher "Salvar como PDF".
      O documento vai para uma área que só existe no papel (veja base.css). */
-  function imprimir(conteudo, { formato = 'a4' } = {}) {
+  function imprimir(conteudo, { formato = 'a4', nome = document.title } = {}) {
     const area = document.getElementById('area-impressao');
     area.className = `papel papel--${formato}`;
     area.innerHTML = paraHtml(conteudo);
@@ -16,7 +17,12 @@ const Documentos = (() => {
       `@page { size: ${tamanho}; margin: ${formato === '80mm' ? '0' : '14mm'}; }`;
     document.body.classList.add('imprimindo');
     /* No celular, print() devolve o controle antes de o papel sair. */
-    window.addEventListener('afterprint', () => document.body.classList.remove('imprimindo'), { once: true });
+    const tituloDaPagina = document.title;
+    document.title = nome;
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('imprimindo');
+      document.title = tituloDaPagina;
+    }, { once: true });
     window.print();
   }
 

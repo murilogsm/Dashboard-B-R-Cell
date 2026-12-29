@@ -192,7 +192,7 @@
         ],
         vazio: {
           icone: 'certo', titulo: 'Nada para comprar agora',
-          texto: 'Um produto aparece aqui quando o disponível chega no mínimo do cadastro dele.',
+          texto: 'Um produto aparece aqui quando o disponível chega ao mínimo do cadastro dele.',
           botao: { texto: 'Ver produtos', endereco: App.endereco('estoque') }
         }
       })}
@@ -457,7 +457,7 @@
           ${margem.desenhar()}
           ${campo({
             nome: 'minimo', rotulo: 'Estoque mínimo', tipo: 'inteiro', valor: atual?.minimo, seVazio: 0, opcional: true, classe: 'c6',
-            ajuda: 'Avisa quando chegar neste número. Com 0, não avisa.'
+            ajuda: 'Avisa quando chegar a este número. Com 0, não avisa.'
           })}
           ${!atual && campo({
             nome: 'estoque', rotulo: 'Estoque inicial', tipo: 'inteiro', seVazio: 0, opcional: true, classe: 'c6',

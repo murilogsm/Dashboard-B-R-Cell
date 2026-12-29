@@ -41,10 +41,12 @@ const Calculos = (() => {
     const intervalos = {
       'hoje': () => [hoje, hoje],
       'ontem': () => [Datas.somarDias(hoje, -1), Datas.somarDias(hoje, -1)],
+      'esta-semana': () => [segundaFeira(hoje), hoje],
       '7-dias': () => [Datas.somarDias(hoje, -6), hoje],
       '30-dias': () => [Datas.somarDias(hoje, -29), hoje],
       'este-mes': () => [primeiroDia, hoje],
       'mes-passado': () => [Datas.somarMeses(primeiroDia, -1), Datas.somarDias(primeiroDia, -1)],
+      'este-semestre': () => [`${hoje.slice(0, 4)}-${hoje.slice(5, 7) <= '06' ? '01' : '07'}-01`, hoje],
       'este-ano': () => [`${hoje.slice(0, 4)}-01-01`, hoje],
       'personalizado': () => (de <= ate ? [de, ate] : [ate, de])
     };
@@ -52,21 +54,22 @@ const Calculos = (() => {
     return { periodo: tipo, inicio, fim };
   }
 
-  /* A comparação usa sempre a mesma quantidade de dias. Quando o mês anterior
-     é mais curto (31 de março contra fevereiro), vai até o último dia dele. */
+  /* A comparação usa sempre a mesma quantidade de dias, contados do começo do
+     mês, semestre ou ano anterior. Quando ele é mais curto (31 de março contra
+     fevereiro), vai até o último dia dele. */
+  const MESES_ATE_O_ANTERIOR = { 'este-mes': 1, 'mes-passado': 1, 'este-semestre': 6, 'este-ano': 12 };
+
   function periodoAnterior({ periodo: tipo, inicio, fim }) {
     const dias = Datas.diferenca(inicio, fim) + 1;
-    if (tipo === 'este-mes' || tipo === 'mes-passado') {
-      const comeco = Datas.somarMeses(inicio, -1);
+    const vespera = Datas.somarDias(inicio, -1);
+    if (MESES_ATE_O_ANTERIOR[tipo]) {
+      const comeco = Datas.somarMeses(inicio, -MESES_ATE_O_ANTERIOR[tipo]);
       const termino = Datas.somarDias(comeco, dias - 1);
-      const ultimoDia = Datas.fimDoMes(comeco);
-      return { inicio: comeco, fim: termino < ultimoDia ? termino : ultimoDia };
+      return { inicio: comeco, fim: termino < vespera ? termino : vespera };
     }
-    if (tipo === 'este-ano') {
-      const comeco = `${Number(inicio.slice(0, 4)) - 1}-01-01`;
-      return { inicio: comeco, fim: Datas.somarDias(comeco, dias - 1) };
-    }
-    return { inicio: Datas.somarDias(inicio, -dias), fim: Datas.somarDias(inicio, -1) };
+    /* De segunda a quarta se compara com segunda a quarta, e não com sexta a domingo. */
+    if (tipo === 'esta-semana') return { inicio: Datas.somarDias(inicio, -7), fim: Datas.somarDias(fim, -7) };
+    return { inicio: Datas.somarDias(inicio, -dias), fim: vespera };
   }
 
   /* "25/12/2026" ou "01/12/2026 a 25/12/2026" */
@@ -831,6 +834,13 @@ const Calculos = (() => {
         id: 'backup', tipo: 'backup', gravidade: 'atencao', secao: 'configuracoes', registroId: 'backup',
         titulo: configuracoes().ultimoBackupEm ? `Último backup há ${dias} dias` : `Nenhum backup em ${dias} dias de uso`,
         detalhe: 'Baixe uma cópia para não perder os dados'
+      });
+    }
+    /* A taxa fica gravada em cada venda: preencher depois não corrige as antigas. */
+    if (configuracoes().pendentes.includes('taxas') && Banco.listar('produtos').length) {
+      lista.push({
+        id: 'taxas', tipo: 'taxas', gravidade: 'atencao', secao: 'configuracoes', registroId: 'taxas',
+        titulo: 'Taxas da maquininha em branco', detalhe: 'O lucro das vendas no cartão sai maior do que é'
       });
     }
     if (Banco.espacoUsado() > 0.8) {

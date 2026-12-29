@@ -34,7 +34,7 @@
 .documentos-folha { container-type: inline-size; overflow-wrap: anywhere; }
 .papel--a4 .documentos-folha { font-size: 10pt; }
 .documentos-folha section { margin-top: 4mm; }
-.documentos-folha section > h2 { font-size: 10.5pt; margin-bottom: 1mm; }
+.documentos-folha section > h2 { font-size: 10.5pt; margin-bottom: 1mm; break-after: avoid; }
 
 .documentos-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; padding-bottom: 4mm; border-bottom: 1.2pt solid #000000; }
 .documentos-loja { flex: 1; min-width: 0; line-height: 1.35; }

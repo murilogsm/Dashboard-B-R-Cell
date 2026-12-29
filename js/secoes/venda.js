@@ -28,7 +28,7 @@
      id devolve a venda que já foi feita, em vez de criar outra. */
   const carrinhoNovo = () => ({
     id: Banco.novoId('vendas'), itens: [], desconto: SEM_DESCONTO, pagamentos: [], observacao: '',
-    clienteId: null, vendedorId: Banco.lerPreferencia('venda-vendedor')
+    clienteId: null, vendedorId: null
   });
 
   function mudar(novidades) {
@@ -71,7 +71,17 @@
       Componentes.aviso(`${saiu.length === 1 ? 'Saiu do carrinho porque não está mais à venda' : 'Saíram do carrinho porque não estão mais à venda'}: ${saiu.map(item => item.nome).join(', ')}`, { tipo: 'atencao' });
     }
     if (carrinho.clienteId && !Banco.buscar('clientes', carrinho.clienteId)?.ativo) mudar({ clienteId: null });
-    if (carrinho.vendedorId && !vendedores().some(pessoa => pessoa.id === carrinho.vendedorId)) mudar({ vendedorId: null });
+    conferirVendedor();
+  }
+
+  /* Quem trabalha sozinho não precisa escolher. Quando várias pessoas usam o
+     mesmo computador, cada venda começa sem ninguém: repetir quem vendeu antes
+     poria a venda, e a comissão, no nome errado. */
+  function conferirVendedor() {
+    const pessoas = vendedores();
+    if (pessoas.some(pessoa => pessoa.id === carrinho.vendedorId)) return;
+    const vendedorId = pessoas.length === 1 ? pessoas[0].id : null;
+    if (vendedorId !== carrinho.vendedorId) mudar({ vendedorId });
   }
 
   /* Quem chega de um cliente ou de um produto continua o carrinho que já estava
@@ -270,11 +280,22 @@
   const botaoFinalizar = () => html`
     <button type="button" class="botao botao--principal botao--grande" data-acao="finalizar">Finalizar venda<span class="tecla so-computador">F9</span></button>`;
 
+  /* Botões em vez de lista: é um toque só, e ele se repete em toda venda. */
   function escolhaDoVendedor() {
-    const opcoes = vendedores().map(({ id, nome }) => [id, nome]);
-    return opcoes.length > 0 && Componentes.campo({
-      nome: 'vendedorId', rotulo: 'Vendedor', tipo: 'escolha', valor: carrinho.vendedorId, semEscolha: 'Escolha', opcoes, atributos: { 'data-ao-mudar': 'vendedor' }
-    });
+    const pessoas = vendedores();
+    return pessoas.length > 0 && html`
+      <div class="campo venda-vendedor">
+        <span class="campo__rotulo" aria-hidden="true">Vendedor</span>
+        ${Componentes.segmentos({ acao: 'vendedor', atual: carrinho.vendedorId, opcoes: nomesDosBotoes(pessoas), rotulo: 'Vendedor' })}
+        <p class="campo__erro" data-erro-de="vendedorId" hidden></p>
+      </div>`;
+  }
+
+  /* Só o primeiro nome, a não ser que duas pessoas tenham o mesmo. */
+  function nomesDosBotoes(pessoas) {
+    const primeiros = pessoas.map(({ nome }) => Texto.primeiroNome(nome));
+    const repetido = primeiro => primeiros.filter(outro => outro === primeiro).length > 1;
+    return Object.fromEntries(pessoas.map(({ id, nome }, i) => [id, repetido(primeiros[i]) ? nome : primeiros[i]]));
   }
 
   function descontoDoTotal({ desconto, total }) {
@@ -323,6 +344,7 @@
      4. Venda finalizada
      ---------------------------------------------------------------------- */
   function finalizar() {
+    if (!carrinho.vendedorId && vendedores().length) throw new ErroDeRegra('Escolha quem está vendendo.', 'vendedorId');
     const conta = calcular();
     const venda = Operacoes.finalizarVenda({
       id: carrinho.id, vendedorId: carrinho.vendedorId, clienteId: carrinho.clienteId, observacao: carrinho.observacao.trim(),
@@ -418,12 +440,6 @@
     focarBusca();
   }
 
-  function escolherVendedor(alvo) {
-    const vendedorId = alvo.value || null;
-    mudar({ vendedorId });
-    Banco.guardarPreferencia('venda-vendedor', vendedorId);
-  }
-
   /* ----------------------------------------------------------------------
      6. Teclado e leitor
      O leitor digita o código inteiro e aperta Enter em poucos milissegundos. Com
@@ -496,7 +512,7 @@
       preco: mudarPreco,
       desconto: digitarDesconto,
       'tipo-de-desconto': trocarTipoDeDesconto,
-      vendedor: escolherVendedor,
+      vendedor: alvo => mudar({ vendedorId: alvo.dataset.valor }),
       observacao: alvo => mudar({ observacao: alvo.value }),
       ajustar, remover, esvaziar, finalizar
     }

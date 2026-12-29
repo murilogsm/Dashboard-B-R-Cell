@@ -525,7 +525,7 @@
   }
 
   const efeitoNaConta = conta => (ehComissao(conta)
-    ? 'Esta conta será cancelada, e a comissão volta a ficar a pagar em Relatórios.'
+    ? 'Esta conta será cancelada, e a comissão volta para a lista das que falta pagar, em Relatórios.'
     : 'O valor volta a ficar em aberto nesta conta.');
 
   function efeitoNaGaveta(conta, { forma }) {
@@ -780,8 +780,11 @@
       acoes: { contar: alvo => { contado = Dinheiro.ler(alvo.value); } },
       botao: 'Fechar caixa',
       aoEnviar: dados => Operacoes.fecharCaixa(dados),
-      sucesso: 'Caixa fechado',
-      depois: caixa => App.irPara('financeiro', caixa.id)
+      depois: caixa => {
+        App.irPara('financeiro', caixa.id);
+        /* O fim do dia é a melhor hora de guardar uma cópia do que entrou. */
+        Componentes.aviso('Caixa fechado. Guarde o backup do dia.', { acao: { texto: 'Baixar backup', fazer: Dialogos.baixarBackup }, segundos: 10 });
+      }
     });
   }
 

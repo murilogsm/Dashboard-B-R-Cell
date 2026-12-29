@@ -240,17 +240,10 @@ const App = (() => {
   }
 
   function recados() {
-    if (Banco.situacao() !== 'ok') {
-      return html`
-        <div class="recado recado--urgente" role="alert">${icone('urgente')}
-          <span class="recado__texto">${Banco.mensagemDaSituacao()}</span>
-          <a class="botao" href="${endereco('configuracoes', 'backup')}">Ver backup</a>
-        </div>`;
-    }
-    return Banco.temExemplos() && html`
-      <div class="recado">
-        <span class="recado__texto">Estes dados são de exemplo.</span>
-        <a class="link" href="${endereco('configuracoes', 'backup')}">Apagar e começar</a>
+    return Banco.situacao() !== 'ok' && html`
+      <div class="recado recado--urgente" role="alert">${icone('urgente')}
+        <span class="recado__texto">${Banco.mensagemDaSituacao()}</span>
+        <a class="botao" href="${endereco('configuracoes', 'backup')}">Ver backup</a>
       </div>`;
   }
 
@@ -339,9 +332,16 @@ const App = (() => {
     document.addEventListener('click', aoTocarNoPeriodo);
     document.addEventListener('change', aoTocarNoPeriodo);
     document.addEventListener('click', aoTocarEmLink);
+    document.querySelector('.pular').addEventListener('click', pularParaConteudo);
     document.addEventListener('keydown', atalhos);
     document.addEventListener('visibilitychange', conferirDia);
     setInterval(conferirDia, 60000);
+  }
+
+  /* O endereço depois do "#" diz qual seção está aberta, e não pode virar "#tela". */
+  function pularParaConteudo(evento) {
+    evento.preventDefault();
+    document.getElementById('tela').focus();
   }
 
   function aoTocarEmLink(evento) {
@@ -368,17 +368,22 @@ const App = (() => {
     avisarMudanca();
   }
 
+  /* No site, guarda os arquivos do sistema neste computador, para ele abrir
+     mesmo sem internet. Aberto por dois cliques, os arquivos já estão aqui. */
+  function prepararSemInternet() {
+    if (location.protocol === 'file:') return;
+    window.navigator.serviceWorker?.register('sem-internet.js').catch(() => {});
+  }
+
   async function iniciar() {
     const { vazio, situacao } = await Banco.iniciar();
     document.documentElement.dataset.tema = Banco.lerPreferencia('tema', 'escuro');
-    if (vazio) {
-      if (situacao === 'ok') Banco.salvar('configuracoes', CONFIGURACAO_INICIAL);
-      DadosExemplo.carregar();
-    }
+    if (vazio && situacao === 'ok') Banco.salvar('configuracoes', CONFIGURACAO_INICIAL);
     ouvirPagina();
     Banco.aoMudar(avisarMudanca);
     abrirEndereco();
     if (situacao === 'ok') Componentes.tentar(Operacoes.gerarRecorrentes);
+    prepararSemInternet();
   }
 
   return {

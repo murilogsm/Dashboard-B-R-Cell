@@ -1,14 +1,23 @@
 /* ==========================================================================
-   Dados de exemplo: 90 dias de uma loja fictícia.
+   Loja fictícia de 90 dias, só para os testes. Não faz parte do site: o sistema
+   abre vazio, e index.html não carrega este arquivo.
    Em vez de inventar totais, este arquivo simula cada dia chamando as mesmas
    Operacoes que a tela usa, com o relógio voltado no tempo. Por isso estoque,
    caixa, fiado e OS fecham entre si, e um erro nas regras apareceria aqui.
    Nomes e telefones são inventados: o prefixo 90000 não é usado por celulares.
    ========================================================================== */
-const DadosExemplo = (() => {
+window.DadosExemplo = (() => {
   const DIAS = 90;
   const ULTIMO = DIAS - 1;   // o dia de hoje na simulação
   const TROCO = 15000;       // R$ 150,00 ficam na gaveta de um dia para o outro
+
+  /* O que o sistema de verdade deixa em branco até o dono preencher. */
+  const LOJA = {
+    metaMensal: 2800000, taxaDebito: 150,
+    taxasCredito: [350, 480, 560, 640, 720, 800, 900, 980, 1060, 1140, 1220, 1300],
+    comissaoVendedor: 300, comissaoTecnico: 1000,
+    pendentes: ['whatsapp', 'endereco', 'garantiaDias', 'termoGarantia']
+  };
 
   /* ----------------------------------------------------------------------
      Cadastros. "peso" é a chance de sair em uma venda: 0 nunca vende, para
@@ -147,9 +156,10 @@ const DadosExemplo = (() => {
     estado = 20261;
     agenda = Array.from({ length: DIAS }, () => []);
     ids = {};
+    Banco.salvar('configuracoes', { ...CONFIGURACAO_INICIAL, ...LOJA });
     Datas.relogio = () => new Date(instante);
     try {
-      return Banco.gravarExemplos(() => {
+      return Banco.transacao(() => {
         irPara(0, 7 * 60);
         cadastrar();
         for (let dia = 0; dia < DIAS; dia++) planejarDia(dia);

@@ -95,8 +95,8 @@ const Numeros = {
    toISOString(), uma venda às 21h cairia no dia seguinte.
    -------------------------------------------------------------------------- */
 const Datas = {
-  /* O relógio pode ser trocado pelos dados de exemplo (que simulam 90 dias) e
-     pelos testes. No uso normal é sempre a hora do aparelho. */
+  /* O relógio pode ser trocado pelos testes, para simular outros dias. No uso
+     normal é sempre a hora do aparelho. */
   relogio: () => new Date(),
 
   hoje() {
