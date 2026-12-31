@@ -489,7 +489,7 @@
 
   const naoPodeEditar = os => Componentes.vazio({
     icone: 'cadeado', titulo: `A OS ${os.numero} não pode mais ser editada`,
-    texto: os.status === 'entregue' ? 'Ela já foi entregue. Para mudar algo, cancele a venda dela primeiro.' : 'Ela está cancelada. Reabra a OS antes de editar.',
+    texto: os.status === 'entregue' ? 'Ela já foi entregue. Para mudar algo, desfaça a entrega em "Cancelar OS", na tela dela.' : 'Ela está cancelada. Reabra a OS antes de editar.',
     botao: { texto: 'Ver a OS', endereco: App.endereco('ordens', os.id) }
   });
 
@@ -889,15 +889,15 @@
       <button type="button" class="botao ${classe}" data-acao="${acao}" data-id="${os.id}">${icone(nome)}${texto}</button>`;
     const impressao = botao('imprimir', 'imprimir', 'Imprimir ou salvar PDF');
     const mensagem = botao('mensagem', 'mensagem', 'Avisar no WhatsApp');
-    if (os.status === 'entregue') return html`${botoesDaEntregue(os, retornos, botao)}${impressao}${mensagem}`;
+    const cancelar = botao('cancelar', 'desligar', 'Cancelar OS', 'botao--discreto negativo');
+    if (os.status === 'entregue') return html`${botoesDaEntregue(os, retornos, botao)}${impressao}${mensagem}${cancelar}`;
     if (!aberta) return html`${botao('escolher-status', 'desfazer', 'Reabrir OS', 'botao--principal')}${impressao}${mensagem}`;
     return html`
       <button type="button" class="botao botao--principal botao--grande" data-acao="avancar" data-id="${os.id}">${PROXIMO_PASSO[os.status].texto}</button>
       ${botao('escolher-status', 'pontos', 'Mudar status')}
       ${aPagar > 0 && botao('receber-sinal', 'dinheiro', 'Receber sinal')}
       <a class="botao" href="${App.endereco('ordens', `${os.id}/editar`)}">${icone('editar')}Editar</a>
-      ${impressao}${mensagem}
-      ${botao('cancelar', 'desligar', 'Cancelar OS', 'botao--discreto negativo')}`;
+      ${impressao}${mensagem}${cancelar}`;
   }
 
   /* No dia da entrega, o que se usa é o comprovante. Depois, quem volta com o
@@ -1098,8 +1098,13 @@
     });
   }
 
+  /* Depois da entrega já existe uma venda, e é ela que precisa ser desfeita. */
   function abrirCancelamento(id, motivo = '') {
     const os = Banco.buscar('ordens', id);
+    if (os.status === 'entregue') {
+      Dialogos.cancelarVenda(os.vendaId, { pelaOS: true, depois: () => avisarNovoStatus(Banco.buscar('ordens', id)) });
+      return;
+    }
     const { sinal } = Calculos.ordem(os);
     const { fiado, ...formas } = Listas.formas;
     Componentes.janela({

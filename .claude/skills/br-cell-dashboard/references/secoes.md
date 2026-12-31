@@ -28,7 +28,8 @@ Cada seção mora em `js/secoes/NOME.js` e `css/secoes/NOME.css`. O endereço é
 | | `financeiro/resultado` | resultado do mês |
 | | `financeiro/ID` | uma conta, ou o resumo de um caixa já fechado |
 | `relatorios` | `relatorios` | vendas do período |
-| | `relatorios/produtos`, `relatorios/categorias`, `relatorios/vendedores`, `relatorios/pagamentos`, `relatorios/tecnicos`, `relatorios/comissoes` | um relatório |
+| | `relatorios` com um dia só | em vez de uma tabela de uma linha, os itens vendidos no dia, com valor e forma de pagamento |
+| | `relatorios/produtos`, `relatorios/categorias`, `relatorios/vendedores`, `relatorios/pagamentos`, `relatorios/tecnicos`, `relatorios/comissoes` | um relatório. Em `produtos`, a pessoa escolhe entre "Por horário" (cada item na hora em que saiu, com a forma de pagamento da venda, e o desconto dela em uma linha própria) e "Por produto" (a soma de cada um) |
 | `configuracoes` | `configuracoes/loja`, `/meta`, `/taxas`, `/equipe`, `/mensagens`, `/backup` | uma parte |
 | `documentos` | sem endereço | troca as versões simples de `Documentos`, `Mensagens`, `Busca` e `Alertas` |
 
@@ -41,7 +42,7 @@ Para não haver duas telas para a mesma coisa:
 - **Cadastrar ou editar cliente**: `Dialogos.cliente`, de qualquer tela.
 - **Receber ou pagar uma conta**: `Dialogos.baixarConta`, de qualquer tela.
 - **Abrir o caixa**: `Dialogos.abrirCaixa`. Fechar, sangria e reforço ficam em `financeiro/caixa`.
-- **Cancelar venda**: só em `historico/ID`.
+- **Cancelar venda**: `Dialogos.cancelarVenda`, em `historico/ID` e, para uma OS já entregue, em `ordens/ID`.
 - **Entregar OS e receber sinal**: só em `ordens/ID`.
 - **Pagar comissão**: só em `relatorios/comissoes`.
 - **Imprimir ou mandar mensagem**: sempre por `Documentos` e `Mensagens`.

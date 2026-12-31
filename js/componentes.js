@@ -318,9 +318,30 @@ const Componentes = (() => {
     return parcelas > 1 ? `Crédito em ${parcelas}x` : 'Crédito à vista';
   }
 
-  /* Todos os pagamentos de uma venda: "Pix + Crédito em 3x". */
-  /* Set: um sinal em Pix e o resto em Pix aparecem como "Pix", e não "Pix + Pix". */
-  const formasDaVenda = vendaId => [...new Set(Calculos.pagamentosDaVenda(vendaId).map(nomeDaForma))].join(' + ') || 'Sem cobrança';
+  /* [[nome, valor], …], somando os de mesmo nome: um sinal em Pix e o resto em Pix
+     aparecem como "Pix", e não "Pix + Pix". */
+  function somarPorForma(pagamentos, nomear) {
+    const somas = new Map();
+    pagamentos.forEach(pagamento => somas.set(nomear(pagamento), (somas.get(nomear(pagamento)) || 0) + pagamento.valor));
+    return [...somas];
+  }
+
+  /* Todos os pagamentos de uma venda: "Pix + Crédito em 3x". Com comValores, uma
+     venda paga de duas formas diz quanto foi em cada uma: "Débito R$ 40,00 + Pix
+     R$ 30,00". Paga de uma forma só, o valor é o da venda, e não se repete.
+     \u00a0 é o espaço que não quebra a linha: a forma fica junto do valor dela. */
+  function formasDaVenda(vendaId, { comValores = false } = {}) {
+    const formas = somarPorForma(Calculos.pagamentosDaVenda(vendaId), nomeDaForma);
+    const escreverValor = comValores && formas.length > 1;
+    return formas.map(([nome, valor]) => (escreverValor ? `${nome}\u00a0${Dinheiro.formatar(valor)}` : nome)).join(' + ') || 'Sem cobrança';
+  }
+
+  /* Cada forma no meio de uma frase: "R$ 57,00 no Pix e R$ 60,00 em dinheiro". */
+  const NA_FORMA = { pix: 'no Pix', dinheiro: 'em dinheiro', debito: 'no débito', credito: 'no crédito', fiado: 'no fiado' };
+
+  function valoresPorForma(pagamentos) {
+    return Texto.lista(somarPorForma(pagamentos, ({ forma }) => forma).map(([forma, valor]) => `${Dinheiro.formatar(valor)} ${NA_FORMA[forma]}`));
+  }
 
   /* valor: fração vinda de Calculos.comparar (0.12 = 12%).
      emPontos: para a margem, que varia em pontos percentuais. */
@@ -485,7 +506,9 @@ const Componentes = (() => {
     return html`<tr${atributos}>${colunas.map(coluna => {
       if (coluna.principal) return html`<th scope="row" class="tabela__principal">${abrir(coluna.valor(linha))}</th>`;
       if (coluna.acoes) return html`<td class="tabela__acoes"><div>${coluna.valor(linha)}</div></td>`;
-      return html`<td class="${classesDaColuna(coluna)}" data-titulo="${coluna.titulo}">${celula(coluna.valor(linha))}</td>`;
+      const conteudo = coluna.valor(linha);
+      /* No celular, uma célula sem valor seria só um título solto. */
+      return html`<td class="${classesDaColuna(coluna)} ${conteudo === undefined && 'tabela__some'}" data-titulo="${coluna.titulo}">${celula(conteudo)}</td>`;
     })}</tr>`;
   }
 
@@ -1330,7 +1353,7 @@ const Componentes = (() => {
   return {
     icone, tentar, mostrarErros, limparErros,
     campo, campoDinheiro, entrada, marca, lerCampo, lerFormulario,
-    selo, seloOS, seloConta, seloVenda, nomeDaForma, formasDaVenda, variacao, nota, vazio, abas, segmentos, voltar, busca, filtros, seletorPeriodo, baixar,
+    selo, seloOS, seloConta, seloVenda, nomeDaForma, formasDaVenda, NA_FORMA, valoresPorForma, variacao, nota, vazio, abas, segmentos, voltar, busca, filtros, seletorPeriodo, baixar,
     tabela, ordenar, proximaOrdem, paginar, paginacao,
     janela, confirmar, aviso, janelaDaFrente, fecharTodas, atualizarJanelas,
     etiquetaOS, prazoDaOS,

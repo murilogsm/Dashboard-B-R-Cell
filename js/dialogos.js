@@ -139,6 +139,94 @@ const Dialogos = (() => {
   }
 
   /* ----------------------------------------------------------------------
+     Cancelar uma venda. Com pelaOS, é a mesma janela vista da OS entregue: o
+     cliente desistiu, e a OS é cancelada junto, ou a entrega foi um engano, e a
+     OS volta para Pronto.
+     ---------------------------------------------------------------------- */
+  function cancelarVenda(vendaId, { pelaOS = false, depois } = {}) {
+    const venda = Banco.buscar('vendas', vendaId);
+    const os = Banco.buscar('ordens', venda.ordemId);
+    const escolha = { formaDevolucao: '', cancelarOS: pelaOS };   // forma vazia: do mesmo jeito que pagou
+
+    const TITULO = { true: `Cancelar OS ${os?.numero}?`, false: `Desfazer a entrega da OS ${os?.numero}?` };
+    janela({
+      titulo: () => (pelaOS ? TITULO[escolha.cancelarOS] : `Cancelar a venda ${venda.numero}?`),
+      conteudo: () => html`
+        <div class="pilha">
+          ${pelaOS && destinoDaOS(os, venda, escolha)}
+          ${devolucao(venda, escolha)}
+          ${consequencias(venda, os, escolha)}
+          ${campo({ nome: 'motivo', rotulo: 'Motivo do cancelamento', obrigatorio: 'Escreva o motivo do cancelamento.', atributos: { maxlength: 200 } })}
+        </div>`,
+      acoes: {
+        'escolher-forma': alvo => { escolha.formaDevolucao = alvo.dataset.valor; },
+        'escolher-destino': alvo => { escolha.cancelarOS = alvo.dataset.valor === 'cancelada'; }
+      },
+      botao: () => (!pelaOS ? 'Cancelar venda' : escolha.cancelarOS ? 'Cancelar OS' : 'Desfazer entrega'),
+      cancelar: 'Voltar', perigo: true,
+      aoEnviar: ({ motivo }) => Operacoes.cancelarVenda(vendaId, { motivo, ...escolha }),
+      sucesso: pelaOS ? undefined : `Venda ${venda.numero} cancelada`, depois
+    });
+  }
+
+  function destinoDaOS(os, venda, { cancelarOS }) {
+    return html`
+      <p>${[os.marca, os.modelo].filter(Boolean).join(' ')}, de ${Banco.nome('clientes', os.clienteId, 'cliente não informado')}.
+        Entregue em ${Datas.completa(os.entregueEm)}, na venda ${venda.numero}.</p>
+      <div class="campo">
+        <span class="campo__rotulo">Como a OS fica</span>
+        ${Componentes.segmentos({
+          acao: 'escolher-destino', atual: cancelarOS ? 'cancelada' : 'pronta', rotulo: 'Como a OS fica',
+          opcoes: { cancelada: 'Cancelada', pronta: 'Volta para Pronto' }
+        })}
+        <p class="campo__ajuda">${cancelarOS ? 'Para quando o cliente desistiu.' : 'Para quando a entrega foi registrada por engano. A OS continua aberta.'}</p>
+      </div>`;
+  }
+
+  function devolucao(venda, { formaDevolucao, cancelarOS }) {
+    const { total, pagamentos, sinal } = Calculos.devolucaoPrevista(venda.id, { cancelarOS });
+    if (!total) return html`<p>Nada a devolver: ${semDevolucao(venda, sinal)}.</p>`;
+    const naForma = formaDevolucao ? pagamentos.map(pagamento => ({ ...pagamento, forma: formaDevolucao })) : pagamentos;
+    return html`
+      <div class="pilha pilha--p">
+        <p>Devolver ao cliente</p>
+        <p class="numero-grande">${Dinheiro.formatar(total)}</p>
+        <p class="apoio">${Componentes.valoresPorForma(naForma)}</p>
+      </div>
+      <div class="campo">
+        <span class="campo__rotulo">Forma da devolução</span>
+        ${Componentes.segmentos({
+          acao: 'escolher-forma', atual: formaDevolucao, rotulo: 'Forma da devolução',
+          opcoes: { '': 'Como pagou', pix: 'Pix', dinheiro: 'Dinheiro' }
+        })}
+        <p class="campo__erro" data-erro-de="valor" hidden></p>
+      </div>`;
+  }
+
+  function semDevolucao(venda, sinal) {
+    if (!venda.total) return 'esta venda não teve cobrança';
+    return sinal ? 'o cliente só pagou o sinal da OS' : 'o cliente ainda não pagou esta venda';
+  }
+
+  function consequencias(venda, os, { cancelarOS }) {
+    const { sinal, fiadoEmAberto } = Calculos.devolucaoPrevista(venda.id);
+    const produtos = Calculos.itensDaVenda(venda.id).filter(item => item.produtoId).map(item => `${item.quantidade} × ${item.nome}`);
+    const linha = (nomeDoIcone, texto) => html`<li class="com-icone">${Componentes.icone(nomeDoIcone)}<span>${texto}</span></li>`;
+    const naOS = cancelarOS
+      ? [`A OS ${os?.numero} fica cancelada.`, sinal > 0 && ` O sinal de ${Dinheiro.formatar(sinal)} está incluído na devolução.`]
+      : [`A OS ${os?.numero} volta para Pronto${produtos.length ? ', com as peças reservadas' : ''}.`,
+        sinal > 0 && ` O sinal de ${Dinheiro.formatar(sinal)} continua nela.`];
+    return html`
+      <ul class="pilha pilha--p consequencias">
+        ${fiadoEmAberto > 0 && linha('fiado', `O fiado de ${Dinheiro.formatar(fiadoEmAberto)} deixa de ser cobrado.`)}
+        ${produtos.length > 0 && linha('pacote', `Voltam ao estoque: ${Texto.lista(produtos)}.`)}
+        ${os && linha('ferramenta', naOS)}
+        ${venda.comissaoPaga > 0 && linha('dinheiro', `A comissão de ${Dinheiro.formatar(venda.comissaoPaga)} já foi paga e continua nas despesas.`)}
+        ${linha('recibo', `A venda ${venda.numero} sai do faturamento e continua no histórico, como cancelada.`)}
+      </ul>`;
+  }
+
+  /* ----------------------------------------------------------------------
      Backup
      ---------------------------------------------------------------------- */
   function baixarBackup() {
@@ -147,5 +235,5 @@ const Dialogos = (() => {
     Componentes.aviso(`Backup baixado: ${nome}. Agora guarde uma cópia fora deste aparelho.`);
   }
 
-  return { cliente, abrirCaixa, valor, baixarConta, baixarBackup };
+  return { cliente, abrirCaixa, valor, baixarConta, cancelarVenda, baixarBackup };
 })();

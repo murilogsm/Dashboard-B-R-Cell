@@ -58,6 +58,3 @@
 .lista > .historico-pagamento { align-items: flex-start; min-height: 0; padding-block: var(--e3); }
 .historico-pagamento .linha { margin-top: var(--e1); }
 .historico-fora-da-conta { margin-top: var(--e4); }
-
-/* --- Cancelamento --- */
-.historico-consequencias .icone { color: var(--tinta-2); }

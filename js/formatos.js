@@ -233,6 +233,10 @@ const Texto = {
   /* plural(1, 'venda', 'vendas') → "1 venda" */
   plural: (quantidade, um, varios) => `${Numeros.inteiro(quantidade)} ${Math.abs(quantidade) === 1 ? um : varios}`,
 
+  /* lista(['capinha', 'película', 'cabo']) → "capinha, película e cabo" */
+  lista: partes => Texto._lista.format(partes),
+  _lista: new Intl.ListFormat('pt-BR'),
+
   primeiroNome: nome => String(nome ?? '').trim().split(/\s+/)[0] || '',
 
   /* "aguardando peça" → "Aguardando peça" */

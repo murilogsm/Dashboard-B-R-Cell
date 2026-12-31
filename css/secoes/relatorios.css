@@ -5,12 +5,38 @@
   .tela-relatorios .tabela { font-size: var(--texto-p); }
 }
 
+/* O desconto da venda toda não é um produto: aparece mais apagado que eles. */
+.relatorios-horario [data-chave^='desconto-'] > *,
+.relatorios-horario [data-chave^='desconto-'] .link { color: var(--tinta-2); font-weight: 400; }
+
+/* No celular cada item ocupa três linhas: hora, nome e total; "1 × R$ 30,00" e
+   quem vendeu; a forma de pagamento. São valores que se explicam sozinhos, então saem os títulos. */
+@media (max-width: 719px) {
+  .relatorios-horario tbody tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: var(--e2); }
+  .relatorios-horario tbody tr > [data-titulo]:not([data-titulo='Desconto no item'])::before { content: none; }
+  .relatorios-horario tbody tr > .tabela__principal { grid-area: 1 / 2 / 2 / 4; }
+  .relatorios-horario tbody tr > [data-titulo='Hora'] { grid-area: 1 / 1; }
+  .relatorios-horario tbody tr > [data-titulo='Data'] { grid-area: 2 / 1; }
+  .relatorios-horario tbody tr > [data-titulo='Total'] { grid-area: 1 / 4; }
+  .relatorios-horario tbody tr > [data-titulo='Quantidade'] { grid-area: 2 / 2; }
+  .relatorios-horario tbody tr > [data-titulo='Quantidade'] > span::after { content: ' ×'; }
+  .relatorios-horario tbody tr > [data-titulo='Preço'] { grid-area: 2 / 3; }
+  .relatorios-horario tbody tr > [data-titulo='Responsável'] { grid-area: 2 / 4; justify-content: flex-end; }
+  .relatorios-horario tbody tr > [data-titulo='Pagamento'] { grid-area: 3 / 2 / 4 / -1; }
+  .relatorios-horario tbody tr > [data-titulo='Desconto no item'] { grid-area: 4 / 2 / 5 / -1; }
+  .relatorios-horario tbody tr > :is([data-titulo='Data'], [data-titulo='Quantidade'], [data-titulo='Preço'], [data-titulo='Responsável'], [data-titulo='Pagamento'], [data-titulo='Desconto no item']) {
+    color: var(--tinta-2); font-size: var(--texto-p);
+  }
+}
+
 .relatorios-papel header { margin-bottom: 12pt; }
 .relatorios-papel h2 { margin: 2pt 0 4pt; }
 
 /* Letra um pouco menor: são até oito colunas na largura de uma folha A4. */
 .relatorios-papel table { font-size: 9.5pt; }
 .relatorios-papel thead th { vertical-align: bottom; border-bottom: 1pt solid #000000; }
+/* Título comprido quebra em duas linhas, e o espaço fica para o nome do produto. */
+.relatorios-papel thead .direita { white-space: normal; }
 
 /* Sem este espaço, dois valores compridos encostariam um no outro. */
 .relatorios-papel .direita { padding-left: 9pt; }

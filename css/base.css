@@ -753,6 +753,7 @@ a.etiqueta__numero:hover, button.etiqueta__numero:hover { text-decoration: under
 /* Ícone e frase: se a frase quebrar, o ícone continua ao lado da primeira linha. */
 .com-icone { display: flex; gap: var(--e2); line-height: 1.45; }
 .com-icone > .icone { margin-top: .1em; }
+.consequencias .icone { color: var(--tinta-2); }
 .linha--fim { justify-content: flex-end; }
 .cresce { flex: 1 1 220px; min-width: 0; }
 

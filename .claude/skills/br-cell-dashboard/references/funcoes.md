@@ -37,6 +37,7 @@ Tudo que uma seção pode chamar. As assinaturas seguem os arquivos em `js/`, qu
 | `Datas.diferenca(de, ate)` | dias entre os dois |
 | `Datas.valido(d)` · `Datas.diaDaSemana(d)` · `Datas.DIAS_DA_SEMANA` | existe? · 0 = domingo · nomes |
 | `Texto.plural(2, 'venda', 'vendas')` | `"2 vendas"` |
+| `Texto.lista(['capinha', 'cabo'])` | `"capinha e cabo"` |
 | `Texto.telefone("65900000101")` · `Texto.lerTelefone(t)` | `(65) 90000-0101` · só números |
 | `Texto.contem(nome, busca)` | busca sem acento, palavras em qualquer ordem |
 | `Texto.normalizar(t)` · `Texto.digitos(t)` · `Texto.primeiroNome(t)` · `Texto.maiuscula(t)` | |
@@ -81,8 +82,9 @@ Nada aqui muda dados. `filtros` aceita `{ inicio, fim, vendedorId, tecnicoId, cl
 | `valorDoDesconto(base, { tipo, valor })` | centavos. Tipo `'valor'` (centavos) ou `'porcento'` (centésimos de %) |
 | `margem(preco, custo)` | fração, ou `null` sem preço. Para mostrar enquanto a pessoa digita |
 | `itensDaVenda(id)` · `pagamentosDaVenda(id)` · `devolucoesDaVenda(id)` | listas |
+| `itensVendidos({ inicio, fim })` | `[{ venda, item, valor }]`, na ordem em que saíram. O desconto dado na venda toda vem separado, com `item: null`. A soma é o faturamento |
 | `contasDaVenda(id)` | `{ total, custo, taxas, lucro, margem }` |
-| `devolucaoPrevista(id)` | `{ total, sinal, pagamentos, fiadoEmAberto }`, para mostrar antes de cancelar |
+| `devolucaoPrevista(id, { cancelarOS? })` | `{ total, sinal, pagamentos, fiadoEmAberto }`, para mostrar antes de cancelar. Com `cancelarOS`, o sinal entra na devolução |
 | `periodo(tipo, de, ate)` · `periodoAnterior(p)` · `descreverPeriodo(p)` | normalmente basta `App.periodo()` |
 
 **OS**
@@ -131,7 +133,7 @@ Cada uma é uma transação e devolve o registro salvo. Se uma regra impedir, la
 | Função | Campo do erro |
 |---|---|
 | `finalizarVenda({ id, vendedorId, clienteId, observacao, itens, desconto, pagamentos })` | itens, desconto, pagamentos, clienteId, vencimento |
-| `cancelarVenda(id, { motivo, formaDevolucao? })` | motivo, valor |
+| `cancelarVenda(id, { motivo, formaDevolucao?, cancelarOS? })` | motivo, valor |
 | `salvarOS({ id?, clienteId, marca, modelo, imei, defeito, checklist, acessorios, tecnicoId, pecas, servicos, desconto, prazo, garantiaDias, observacoes, garantiaDeId? })` | clienteId, modelo, defeito, prazo, pecas, desconto |
 | `mudarStatusOS(id, status, { observacao?, formaDevolucao? })` | |
 | `registrarSinal(osId, { valor, forma, parcelas, recebido })` | valor, pagamentos |
@@ -186,7 +188,8 @@ Entram no meio do `` html`…` ``.
 | `selo(texto, tom, icone)` | tom: neutro, positivo, negativo, atencao |
 | `marca(texto)` | etiqueta amarela pequena, para o que falta preencher ou conferir |
 | `seloOS(status)` · `seloConta(conta)` · `seloVenda(venda)` | prontos |
-| `nomeDaForma(pagamento)` · `formasDaVenda(vendaId)` | texto: "Crédito em 3x" · "Pix + Crédito em 3x" |
+| `nomeDaForma(pagamento)` · `formasDaVenda(vendaId, { comValores? })` · `valoresPorForma(pagamentos)` | texto: "Crédito em 3x" · "Pix + Crédito em 3x" · "R$ 57,00 no Pix e R$ 60,00 em dinheiro". Com `comValores`, uma venda paga de duas formas vira "Débito R$ 40,00 + Pix R$ 40,00" |
+| `NA_FORMA.pix` | a forma no meio de uma frase: "no Pix", "em dinheiro", "no crédito" |
 | `variacao(fracao, { emPontos })` | seta, cor e texto, ou "sem comparação" |
 | `nota(conteudo, tom)` | observação dentro da tela |
 | `vazio({ icone, titulo, texto, botao: { texto, acao ou endereco } })` | lista ou tela sem nada |
@@ -221,6 +224,7 @@ Guardam estado próprio. A seção escreve no HTML, e a base preenche depois de 
 
 - `Dialogos.cliente({ id?, texto?, depois(cliente) })` cadastra ou edita, com aviso de telefone repetido.
 - `Dialogos.baixarConta(contaId, { depois })` recebe ou paga, total ou parcial.
+- `Dialogos.cancelarVenda(vendaId, { pelaOS?, depois })` mostra a devolução e o que mais muda, e pede o motivo. Com `pelaOS`, pergunta se a OS é cancelada junto ou se volta para Pronto.
 - `Dialogos.valor({ titulo, descricao, verbo: 'Receber' ou 'Pagar', valor, rotulo, ajuda, aoConfirmar({ valor, forma, parcelas, recebido }), sucesso, depois })` serve para sinal e para outros valores avulsos.
 - `Dialogos.abrirCaixa({ motivo, depois })`.
 - `Dialogos.baixarBackup()` entrega o arquivo de backup e avisa.

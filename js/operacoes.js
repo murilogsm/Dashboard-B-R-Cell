@@ -285,8 +285,10 @@ const Operacoes = (() => {
 
   /* Desfaz a venda sem apagar o registro. O dinheiro volta hoje, pelo caixa
      aberto agora: um caixa já fechado nunca é alterado.
-     formaDevolucao: deixe vazio para devolver do mesmo jeito que foi pago. */
-  function cancelarVenda(vendaId, { motivo, formaDevolucao } = {}) {
+     formaDevolucao: deixe vazio para devolver do mesmo jeito que foi pago.
+     A OS da venda volta para Pronto. Com cancelarOS, ela é cancelada junto e o
+     sinal também é devolvido. */
+  function cancelarVenda(vendaId, { motivo, formaDevolucao, cancelarOS = false } = {}) {
     return Banco.transacao(() => {
       const venda = exigir('vendas', vendaId, 'esta venda');
       if (venda.status === 'cancelada') throw new ErroDeRegra(`A venda ${venda.numero} já foi cancelada.`);
@@ -303,6 +305,7 @@ const Operacoes = (() => {
         Banco.salvar('contas', { id: conta.id, status: 'cancelada' }));
 
       if (venda.ordemId) voltarParaPronto(venda, texto);
+      if (venda.ordemId && cancelarOS) mudarStatusOS(venda.ordemId, 'cancelado', { observacao: texto, formaDevolucao });
       return Banco.salvar('vendas', {
         id: vendaId, status: 'cancelada', canceladaEm: Datas.agora(), motivoCancelamento: texto
       });
@@ -343,7 +346,7 @@ const Operacoes = (() => {
       const anterior = dados.id ? exigir('ordens', dados.id, 'esta OS') : null;
       if (anterior && !Calculos.ordemAberta(anterior)) {
         throw new ErroDeRegra(anterior.status === 'entregue'
-          ? 'Esta OS já foi entregue. Para mudar algo, cancele a venda dela primeiro.'
+          ? 'Esta OS já foi entregue. Para mudar algo, desfaça a entrega em "Cancelar OS".'
           : 'Esta OS está cancelada. Reabra antes de alterar.');
       }
       const os = { pecas: [], servicos: [], desconto: 0, ...anterior, ...dados };
@@ -390,7 +393,7 @@ const Operacoes = (() => {
       if (!Listas.statusOS[status]) throw new Error(`Status desconhecido: ${status}`);
       if (os.status === status) return os;
       if (status === 'entregue') throw new ErroDeRegra('Use "Receber e entregar" para concluir a OS.');
-      if (os.status === 'entregue') throw new ErroDeRegra('Esta OS já foi entregue. Para reabrir, cancele a venda dela.');
+      if (os.status === 'entregue') throw new ErroDeRegra('Esta OS já foi entregue. Para reabrir, use "Cancelar OS" na tela dela.');
       if (status === 'cancelado') {
         Calculos.sinaisDaOrdem(ordemId).forEach(sinal =>
           devolver(sinal, { forma: formaDevolucao, ordemId, motivo: `OS ${os.numero} cancelada` }));

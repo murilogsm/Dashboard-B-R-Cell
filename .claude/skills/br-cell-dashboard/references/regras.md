@@ -61,6 +61,7 @@ Todas estão prontas em `js/calculos.js` (contas) e `js/operacoes.js` (ações).
 
 - **Cancelar venda**: exige motivo, mantém o registro, devolve o estoque, cancela o fiado e registra hoje a devolução do que foi recebido. O padrão é devolver na mesma forma do pagamento. `Calculos.devolucaoPrevista` mostra tudo antes de confirmar.
 - **Cancelar a venda de uma OS**: a OS volta para Pronto, com as peças reservadas de novo. O sinal continua na OS, e só volta para o cliente o que foi pago na entrega.
+- **Cancelar uma OS já entregue**: a pessoa escolhe como a OS fica. "Cancelada" (o cliente desistiu) cancela a venda e a OS de uma vez, e devolve também o sinal. "Volta para Pronto" (entrega registrada por engano) é igual a cancelar a venda da OS. É a mesma operação, `cancelarVenda`, com `cancelarOS`.
 - **Cancelar uma OS**: libera as peças e devolve o sinal.
 - **Estornar um lançamento** (sinal, recebimento ou pagamento de conta): o original fica no histórico e o contrário entra hoje, no caixa atual. Estornar uma comissão cancela a conta dela, e as vendas voltam a ter comissão a pagar.
 

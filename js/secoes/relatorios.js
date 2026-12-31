@@ -19,7 +19,7 @@
   const estado = { aba: null, periodo: '' };
 
   const comecarDoZero = aba => Object.assign(estado, {
-    aba, ordem: RELATORIOS[aba].ordem, pagina: 1, passo: null, busca: '', filtros: {}
+    aba, ordem: RELATORIOS[aba].ordem, pagina: 1, passo: null, visao: 'horario', busca: '', filtros: {}
   });
 
   /* Outro período é outra lista: volta para a primeira página e para a divisão
@@ -60,7 +60,8 @@
     aPagar: ['A pagar', 'dinheiro']
   };
 
-  const nome = titulo => ({ campo: 'rotulo', titulo, tipo: 'texto' });
+  /* O nome da linha. É ele que leva o link, e no celular é o título. */
+  const nome = titulo => ({ campo: 'rotulo', titulo, tipo: 'texto', principal: true });
   const medidas = (...campos) => campos.map(campo => ({ campo, titulo: MEDIDAS[campo][0], tipo: MEDIDAS[campo][1] }));
 
   /* Um valor que não existe (a base das comissões não tem total) fica em branco. */
@@ -80,6 +81,7 @@
        acao, endereco           botão e link de cada linha
        soNoComputador           colunas que não cabem na lista do celular
        porPagina                linhas por página, se não forem 20
+       classe                   para o CSS da tabela
        semDados                 [título, texto] da tela vazia
        temDados                 false mostra a tela vazia. Sem ele, vale ter linhas
      ---------------------------------------------------------------------- */
@@ -104,10 +106,25 @@
   const contarVendas = ({ vendas: quantas, ticket }) =>
     `${Texto.plural(quantas, 'venda', 'vendas')}, com ticket médio de ${Dinheiro.formatar(ticket)}`;
 
-  /* --- Vendas por dia, semana ou mês --- */
+  const umDiaSo = ({ inicio, fim }) => inicio === fim;
+
+  /* --- Vendas por dia, semana ou mês ---
+     Um dia só seria uma tabela de uma linha. No lugar dela vai o que foi vendido
+     no dia, com o valor e a forma de pagamento. */
   const PASSOS = { dia: 'dia', semana: 'semana', mes: 'mês' };
 
   function vendas(periodo) {
+    const total = Calculos.resumo(periodo);
+    return {
+      destaque: ['Faturamento', Dinheiro.formatar(total.faturamento), contarVendas(total)],
+      faixa: medidas('custo', 'taxas', 'lucro', 'margem').map(coluna => [coluna.titulo, escrever(coluna, total)]),
+      ...(umDiaSo(periodo)
+        ? { ...itensPorHorario(periodo), arquivo: 'vendas do dia', titulo: 'Vendas do dia' }
+        : vendasDivididas(periodo))
+    };
+  }
+
+  function vendasDivididas(periodo) {
     const passo = passoAtual(periodo);
     const { linhas, total } = agrupar(periodo, passo);
     const rotuladas = passo === 'semana' ? linhas.map(linha => ({ ...linha, rotulo: diasDaSemana(linha.chave, periodo) })) : linhas;
@@ -117,13 +134,11 @@
       titulo: `Vendas por ${PASSOS[passo]}`,
       colunas: [quando, ...medidas('vendas', 'faturamento', 'custo', 'taxas', 'lucro', 'margem', 'ticket')],
       linhas: rotuladas, total,
-      destaque: ['Faturamento', Dinheiro.formatar(total.faturamento), contarVendas(total)],
-      faixa: medidas('custo', 'taxas', 'lucro', 'margem').map(coluna => [coluna.titulo, escrever(coluna, total)]),
       grafico: {
         titulo: `Faturamento e lucro por ${PASSOS[passo]}`, tipo: 'barras', nomeDaColuna: quando.titulo,
         linhas: linhas.length > 1 ? pontosNoTempo(linhas, passo, periodo) : []
       },
-      controles: periodo.inicio !== periodo.fim && Componentes.segmentos({
+      controles: Componentes.segmentos({
         acao: 'dividir', atual: passo, rotulo: 'Dividir as vendas', opcoes: { dia: 'Por dia', semana: 'Por semana', mes: 'Por mês' }
       }),
       soNoComputador: ['custo', 'taxas', 'ticket'],
@@ -131,11 +146,8 @@
     };
   }
 
-  /* A sugestão é a mesma do gráfico da Visão geral. Um dia só não se divide. */
-  function passoAtual(periodo) {
-    if (periodo.inicio === periodo.fim) return 'dia';
-    return estado.passo || Calculos.serie(periodo)[0].passo;
-  }
+  /* A sugestão é a mesma do gráfico da Visão geral. */
+  const passoAtual = periodo => estado.passo || Calculos.serie(periodo)[0].passo;
 
   /* A primeira e a última semana podem estar cortadas pelo período. Mostrar os
      dias de verdade evita comparar 3 dias com 7 sem perceber. */
@@ -163,37 +175,140 @@
   }
 
   /* --- Produtos e serviços ---
-     A busca e a categoria mudam só a lista. O número e o gráfico continuam
-     sendo os do período. */
-  const NO_GRAFICO = 10;
+     São duas visões das mesmas vendas: cada item na hora em que saiu, ou a soma
+     de cada produto. A busca e a categoria mudam só a lista. O número e o
+     gráfico continuam sendo os do período. */
+  const VISOES = {
+    horario: { texto: 'Por horário', montar: porHorario, ordem: { campo: 'chave', sentido: 'sobe' } },
+    produto: { texto: 'Por produto', montar: porProduto, ordem: { campo: 'lucro', sentido: 'desce' } }
+  };
 
   function produtos(periodo) {
     const { busca, filtros: { categoria } } = estado;
-    const todos = agrupar(periodo, 'produto');
-    const lista = categoria ? agrupar({ ...periodo, categoria }, 'produto') : todos;
-    const linhas = lista.linhas.filter(linha => Texto.contem(linha.rotulo, busca));
-    const nomeDaCategoria = categoria ? Listas.categoriasDeVenda[categoria] : '';
-    const porLucro = Componentes.ordenar(todos.linhas, { campo: 'lucro', sentido: 'desce' });
     return {
-      arquivo: `produtos ${nomeDaCategoria} ${busca}`,
-      titulo: `Produtos e serviços vendidos${categoria ? `: ${nomeDaCategoria}` : ''}${busca ? `, com "${busca}" no nome` : ''}`,
-      colunas: [nome('Produto ou serviço'), ...medidas('quantidade', 'faturamento', 'custo', 'taxas', 'lucro', 'margem')],
-      linhas,
-      total: busca
-        ? { ...Calculos.resumo({ ...periodo, itemIds: new Set(linhas.map(linha => linha.chave)), categoria }), rotulo: 'Total da busca' }
-        : { ...lista.total, ...(categoria && { rotulo: `Total de ${nomeDaCategoria}` }) },
-      destaque: ['Lucro', Dinheiro.formatar(todos.total.lucro), parteDoFaturamento(todos.total.margem, todos.total)],
-      explicacao: 'O lucro já desconta o custo e as taxas do cartão.',
-      grafico: {
-        titulo: porLucro.length > NO_GRAFICO ? `Os ${NO_GRAFICO} que mais deram lucro` : 'Lucro por produto ou serviço',
-        nomeDaColuna: 'Produto ou serviço', linhas: porLucro.slice(0, NO_GRAFICO), campos: ['lucro']
-      },
+      ...VISOES[estado.visao].montar(periodo, busca, categoria),
+      controles: Componentes.segmentos({
+        acao: 'mudar-visao', atual: estado.visao, rotulo: 'Mostrar os produtos',
+        opcoes: Object.fromEntries(Object.entries(VISOES).map(([id, { texto }]) => [id, texto]))
+      }),
       busca: html`
         ${Componentes.busca({ rotulo: 'Buscar por nome', valor: busca })}
         ${Componentes.filtros({
           valores: estado.filtros,
           campos: [{ nome: 'categoria', rotulo: 'Categoria', todos: 'Todas as categorias', opcoes: Listas.categoriasDeVenda }]
-        })}`,
+        })}`
+    };
+  }
+
+  const nomeDaCategoria = categoria => (categoria ? Listas.categoriasDeVenda[categoria] : '');
+  const tituloDosProdutos = (comeco, busca, categoria) =>
+    `${comeco}${categoria ? `: ${nomeDaCategoria(categoria)}` : ''}${busca ? `, com "${busca}" no nome` : ''}`;
+  const rotuloDoTotal = (busca, categoria) => {
+    if (busca) return 'Total da busca';
+    return categoria ? `Total de ${nomeDaCategoria(categoria)}` : 'Total do período';
+  };
+
+  /* Os números de cima são os do período. A lista vem de itensPorHorario. */
+  function porHorario(periodo, busca, categoria) {
+    const vendidos = Calculos.itensVendidos(periodo);
+    const { faturamento, quantidade, vendas: quantas } = Calculos.resumo(periodo);
+    const descontoNosItens = Calculos.somar(vendidos.map(({ item }) => item?.desconto || 0));
+    const descontoNasVendas = -Calculos.somar(vendidos.filter(({ item }) => !item).map(({ valor }) => valor));
+    return {
+      ...itensPorHorario(periodo, busca, categoria),
+      destaque: ['Faturamento', Dinheiro.formatar(faturamento),
+        `${Texto.plural(quantidade, 'item', 'itens')} em ${Texto.plural(quantas, 'venda', 'vendas')}`],
+      faixa: [
+        ['Itens pelo preço cheio', Dinheiro.formatar(faturamento + descontoNosItens + descontoNasVendas)],
+        ['Descontos nos itens', Dinheiro.formatar(descontoNosItens)],
+        ['Descontos na venda toda', Dinheiro.formatar(descontoNasVendas)]
+      ],
+      temDados: vendidos.length > 0
+    };
+  }
+
+  /* Cada item na hora em que foi vendido. O desconto dado na venda toda é uma
+     linha, depois dos itens dela. Na busca ele não aparece: não é de nenhum dos
+     produtos procurados. */
+  function itensPorHorario(periodo, busca = '', categoria = '') {
+    const buscando = Boolean(busca || categoria);
+    const vendidos = Calculos.itensVendidos(periodo);
+    const linhas = vendidos
+      .filter(({ item }) => (item ? Texto.contem(item.nome, busca) && (!categoria || item.categoria === categoria) : !buscando))
+      .map(linhaDoHorario);
+    const soma = campo => Calculos.somar(linhas.map(linha => linha[campo] || 0));
+    const coluna = (campo, titulo, tipo) => ({ campo, titulo, tipo, ordenar: false });
+    const quando = { ordenar: 'chave', data: true };
+    return {
+      arquivo: `produtos por horario ${nomeDaCategoria(categoria)} ${busca}`,
+      titulo: tituloDosProdutos('Produtos e serviços por horário', busca, categoria),
+      colunas: [
+        ...(umDiaSo(periodo) ? [] : [{ ...coluna('dia', 'Data', 'texto'), ...quando }]),
+        { ...coluna('hora', 'Hora', 'texto'), ...(umDiaSo(periodo) && quando) },
+        { ...nome('Produto ou serviço'), ordenar: false },
+        coluna('responsavel', 'Responsável', 'texto'),
+        coluna('venda', 'Venda', 'texto'),
+        coluna('pagamento', 'Pagamento', 'texto'),
+        coluna('quantidade', 'Quantidade', 'inteiro'),
+        coluna('preco', 'Preço', 'dinheiro'),
+        ...(vendidos.some(({ item }) => item?.desconto) ? [coluna('desconto', 'Desconto no item', 'dinheiro')] : []),
+        coluna('valor', 'Total', 'dinheiro')
+      ],
+      linhas,
+      total: { rotulo: rotuloDoTotal(busca, categoria), quantidade: soma('quantidade'), desconto: soma('desconto'), valor: soma('valor') },
+      explicacao: vendidos.some(({ item }) => !item) && (buscando
+        ? 'Os descontos dados na venda toda ficam fora da busca.'
+        : 'O desconto dado na venda toda aparece em uma linha só dele, depois dos itens da venda.'),
+      endereco: linha => App.endereco('historico', linha.vendaId),
+      soNoComputador: ['venda'],
+      porPagina: 50,
+      classe: 'relatorios-horario'
+    };
+  }
+
+  /* Em uma venda de balcão, o responsável é o vendedor. Em uma OS, é o técnico.
+     O pagamento é o da venda, e por isso se repete em cada item dela. A linha do
+     desconto também leva a forma: somar só as linhas de "Pix" na planilha dá o
+     que entrou no Pix. */
+  function linhaDoHorario({ venda, item, valor }) {
+    const os = venda.ordemId && Banco.buscar('ordens', venda.ordemId);
+    return {
+      id: item ? item.id : `desconto-${venda.id}`,
+      vendaId: venda.id,
+      chave: venda.data, dia: Datas.formatar(venda.data), hora: Datas.hora(venda.data),
+      rotulo: item ? item.nome : `Desconto na venda ${venda.numero}`,
+      responsavel: Banco.nome('equipe', venda.vendedorId || venda.tecnicoId, 'Não informado'),
+      venda: os ? `${venda.numero} (OS ${os.numero})` : String(venda.numero),
+      pagamento: Componentes.formasDaVenda(venda.id, { comValores: true }),
+      quantidade: item?.quantidade, preco: item?.preco, desconto: item?.desconto ? -item.desconto : undefined, valor
+    };
+  }
+
+  /* A soma de cada produto, com o custo e o lucro. */
+  const NO_GRAFICO = 10;
+
+  function porProduto(periodo, busca, categoria) {
+    const todos = agrupar(periodo, 'produto');
+    const lista = categoria ? agrupar({ ...periodo, categoria }, 'produto') : todos;
+    const linhas = lista.linhas.filter(linha => Texto.contem(linha.rotulo, busca));
+    const porLucro = Componentes.ordenar(todos.linhas, { campo: 'lucro', sentido: 'desce' });
+    const houveDesconto = Calculos.itensVendidos(periodo).some(({ item }) => !item);
+    return {
+      arquivo: `produtos ${nomeDaCategoria(categoria)} ${busca}`,
+      titulo: tituloDosProdutos('Produtos e serviços vendidos', busca, categoria),
+      colunas: [nome('Produto ou serviço'), ...medidas('quantidade', 'faturamento', 'custo', 'taxas', 'lucro', 'margem')],
+      linhas,
+      total: {
+        ...(busca ? Calculos.resumo({ ...periodo, itemIds: new Set(linhas.map(linha => linha.chave)), categoria }) : lista.total),
+        rotulo: rotuloDoTotal(busca, categoria)
+      },
+      destaque: ['Lucro', Dinheiro.formatar(todos.total.lucro), parteDoFaturamento(todos.total.margem, todos.total)],
+      explicacao: `O lucro já desconta o custo e as taxas do cartão.${houveDesconto
+        ? ' O desconto dado na venda toda está dividido entre os itens dela.' : ''}`,
+      grafico: {
+        titulo: porLucro.length > NO_GRAFICO ? `Os ${NO_GRAFICO} que mais deram lucro` : 'Lucro por produto ou serviço',
+        nomeDaColuna: 'Produto ou serviço', linhas: porLucro.slice(0, NO_GRAFICO), campos: ['lucro']
+      },
       temDados: todos.linhas.length > 0,
       endereco: ({ chave }) => {
         if (Banco.buscar('produtos', chave)) return App.endereco('estoque', chave);
@@ -288,7 +403,7 @@
   const maior = campo => ({ campo, sentido: 'desce' });
   const RELATORIOS = {
     '': { aba: 'Vendas', montar: vendas, ordem: { campo: 'chave', sentido: 'sobe' } },
-    produtos: { aba: 'Produtos', montar: produtos, ordem: maior('lucro') },
+    produtos: { aba: 'Produtos', montar: produtos, ordem: VISOES.horario.ordem },
     categorias: { aba: 'Categorias', montar: categorias, ordem: maior('faturamento') },
     vendedores: { aba: 'Vendedores', montar: vendedores, ordem: maior('faturamento') },
     pagamentos: { aba: 'Pagamentos', montar: pagamentos, ordem: maior('faturamento') },
@@ -365,10 +480,10 @@
   }
 
   function tabela(relatorio) {
-    const { titulo, explicacao, linhas, total, acao, endereco, soNoComputador = [], porPagina } = relatorio;
+    const { titulo, explicacao, linhas, total, acao, endereco, soNoComputador = [], porPagina, classe } = relatorio;
     const paginas = Componentes.paginar(linhas, estado.pagina, porPagina);
-    const colunas = relatorio.colunas.map((coluna, i) => ({
-      titulo: coluna.titulo, principal: i === 0, direita: coluna.tipo !== 'texto', data: coluna.data,
+    const colunas = relatorio.colunas.map(coluna => ({
+      titulo: coluna.titulo, principal: coluna.principal, direita: coluna.tipo !== 'texto', data: coluna.data,
       ordenar: coluna.ordenar ?? coluna.campo,
       some: soNoComputador.includes(coluna.campo),
       valor: linha => escrever(coluna, linha),
@@ -383,7 +498,7 @@
           </div>
         </div>
         ${Componentes.tabela({
-          titulo, linhas: paginas.itens, ordem: estado.ordem, endereco,
+          titulo, linhas: paginas.itens, ordem: estado.ordem, endereco, classe,
           colunas: acao ? [...colunas, { acoes: true, valor: acao }] : colunas,
           vazio: {
             icone: 'busca', titulo: 'Nada encontrado', texto: 'Nenhuma venda do período combina com a busca e a categoria.',
@@ -439,10 +554,12 @@
   }
 
   /* Os números saem do mesmo texto da tela, sem R$, sem % e sem ponto de milhar:
-     "R$ 1.284,50" → "1284,50". O traço de "sem margem" vira célula vazia. */
+     "R$ 1.284,50" → "1284,50". O traço de "sem margem" vira célula vazia. Nos
+     textos, o espaço que não quebra (\u00a0) vira um comum: com ele, procurar
+     "Pix R$ 40,00" no Excel não acharia nada. */
   function celula(coluna, linha) {
     const texto = escrever(coluna, linha) ?? '';
-    return coluna.tipo === 'texto' ? semFormula(texto) : texto.replace(/[^\d,-]/g, '');
+    return coluna.tipo === 'texto' ? semFormula(texto.replaceAll('\u00a0', ' ')) : texto.replace(/[^\d,-]/g, '');
   }
 
   /* Um produto chamado "=1+1" viraria uma conta ao abrir no Excel. O apóstrofo
@@ -527,6 +644,7 @@
       baixar,
       imprimir,
       dividir: alvo => Object.assign(estado, { passo: alvo.dataset.valor, pagina: 1 }),
+      'mudar-visao': alvo => Object.assign(estado, { visao: alvo.dataset.valor, ordem: VISOES[alvo.dataset.valor].ordem, pagina: 1 }),
       buscar: alvo => Object.assign(estado, { busca: alvo.value.trim(), pagina: 1 }),
       filtrar: alvo => Object.assign(estado, { filtros: { ...estado.filtros, [alvo.name]: alvo.value }, pagina: 1 }),
       'limpar-filtros': () => Object.assign(estado, { filtros: {}, pagina: 1 }),

@@ -133,6 +133,20 @@ const Testes = (() => {
       conferir('Sem valor anterior não há comparação', Calculos.comparar(hoje()).variacao.faturamento, null);
     });
 
+    grupo('Itens vendidos por horário', () => {
+      Operacoes.finalizarVenda(vendaDoTeste({ desconto: 777, pagamentos: [{ forma: 'debito', valor: 3333 }, { forma: 'credito', valor: 8890, parcelas: 3 }] }));
+      relogio('2026-12-10T11:30:00');
+      Operacoes.finalizarVenda({ itens: [{ produtoId: pelicula, quantidade: 2, preco: 3000, desconto: 500 }], pagamentos: [{ forma: 'pix', valor: 5500 }] });
+      const cancelada = Operacoes.finalizarVenda(vendaSimples());
+      Operacoes.cancelarVenda(cancelada.id, { motivo: 'Lançada errada' });
+      const linhas = Calculos.itensVendidos(hoje());
+      conferir('Cada item pelo preço cobrado, e o desconto da venda separado',
+        linhas.map(({ venda, item, valor }) => [Datas.hora(venda.data), item ? item.nome : 'desconto', reais(valor)]),
+        [['10:00', 'Capinha', '100,00'], ['10:00', 'Película', '30,00'], ['10:00', 'desconto', '-7,77'], ['11:30', 'Película', '55,00']]);
+      conferir('A soma é o faturamento', Calculos.somar(linhas.map(linha => linha.valor)), Calculos.resumo(hoje()).faturamento);
+      conferir('Fora do período não aparece', Calculos.itensVendidos(Calculos.periodo('ontem')), []);
+    });
+
     grupo('Hoje segue o horário local', () => {
       relogio('2026-12-10T23:40:00');
       Operacoes.finalizarVenda(vendaSimples());
@@ -224,6 +238,30 @@ const Testes = (() => {
       conferir('Devolve o sinal', reais(naGaveta()), '100,00');
       conferir('Guarda o histórico', Banco.buscar('ordens', os).historico.map(h => h.status), ['recebido', 'cancelado']);
       conferirErro('Não entrega OS cancelada', () => Operacoes.entregarOS(os), 'cancelada');
+    });
+
+    grupo('Cancelar OS depois da entrega', () => {
+      const os = novaOS();
+      Operacoes.registrarSinal(os, { valor: 10000, forma: 'dinheiro' });
+      const venda = Operacoes.entregarOS(os, { pagamentos: [{ forma: 'pix', valor: 8000 }, { forma: 'fiado', valor: 20000, vencimento: '2026-12-30' }] });
+      conferir('Sem cancelar a OS, o sinal não é devolvido', reais(Calculos.devolucaoPrevista(venda.id).total), '80,00');
+      conferir('Cancelando a OS, ele é', reais(Calculos.devolucaoPrevista(venda.id, { cancelarOS: true }).total), '180,00');
+      conferirErro('Exige motivo', () => Operacoes.cancelarVenda(venda.id, { cancelarOS: true }), 'motivo');
+      Operacoes.movimentarCaixa({ tipo: 'sangria', valor: 15000, motivo: 'Depósito' });
+      conferirErro('Sem dinheiro na gaveta para o sinal', () => Operacoes.cancelarVenda(venda.id, { motivo: 'Desistiu', cancelarOS: true }), 'A gaveta tem');
+      conferir('E nada muda', [Banco.buscar('ordens', os).status, Banco.buscar('vendas', venda.id).status, estoque(tela)], ['entregue', 'concluida', 1]);
+
+      Operacoes.cancelarVenda(venda.id, { motivo: 'Desistiu', cancelarOS: true, formaDevolucao: 'pix' });
+      const depois = Banco.buscar('ordens', os);
+      conferir('Venda e OS canceladas', [Banco.buscar('vendas', venda.id).status, depois.status, depois.vendaId, depois.entregueEm], ['cancelada', 'cancelado', null, null]);
+      conferir('Peça no estoque e livre', [estoque(tela), Calculos.estoqueReservado(tela)], [2, 0]);
+      const devolvido = Banco.listar('pagamentos', { tipo: 'devolucao' });
+      conferir('Sinal e Pix devolvidos', devolvido.map(p => [p.forma, reais(p.valor)]).sort(), [['pix', '100,00'], ['pix', '80,00']]);
+      conferir('Fiado deixa de ser cobrado', Calculos.saldoCliente(cliente), 0);
+      conferir('Sai do faturamento', Calculos.resumo(hoje()).faturamento, 0);
+      conferir('O histórico guarda o motivo', depois.historico.at(-1).observacao, 'Desistiu');
+      Operacoes.mudarStatusOS(os, 'pronto');
+      conferir('Reaberta, cobra tudo de novo, sem o sinal', reais(Calculos.ordem(os).aPagar), '380,00');
     });
 
     grupo('OS sem peça no estoque', () => {

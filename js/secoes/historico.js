@@ -4,7 +4,7 @@
      #/historico/ID   uma venda: ver, reimprimir o comprovante, cancelar
    ========================================================================== */
 (() => {
-  const { campo, icone } = Componentes;
+  const { icone } = Componentes;
 
   /* O que a pessoa escolheu na lista. clienteId vem da tela de Clientes. */
   const estado = {};
@@ -16,16 +16,6 @@
   const mudar = novidades => Object.assign(estado, { pagina: 1, ...novidades });
 
   const cancelada = venda => venda.status === 'cancelada';
-
-  /* Cada forma no meio de uma frase: "R$ 57,00 no Pix e R$ 60,00 em dinheiro". */
-  const NA_FORMA = { pix: 'no Pix', dinheiro: 'em dinheiro', debito: 'no débito', credito: 'no crédito', fiado: 'no fiado' };
-  const emLista = new Intl.ListFormat('pt-BR');
-
-  function descreverPorForma(pagamentos) {
-    const somas = new Map();
-    pagamentos.forEach(({ forma, valor }) => somas.set(forma, (somas.get(forma) || 0) + valor));
-    return emLista.format([...somas].map(([forma, valor]) => `${Dinheiro.formatar(valor)} ${NA_FORMA[forma]}`));
-  }
 
   /* ----------------------------------------------------------------------
      Achar as vendas
@@ -158,7 +148,7 @@
   /* "de Capinhas no Pix" */
   function parteFiltrada() {
     const { categoria, forma } = estado.filtros;
-    return [categoria && `de ${Listas.categoriasDeVenda[categoria]}`, NA_FORMA[forma]].filter(Boolean).join(' ');
+    return [categoria && `de ${Listas.categoriasDeVenda[categoria]}`, Componentes.NA_FORMA[forma]].filter(Boolean).join(' ');
   }
 
   function tabelaDeVendas(vendas) {
@@ -284,9 +274,18 @@
     return Componentes.nota(html`
       <p class="forte">Cancelada em ${Datas.completa(venda.canceladaEm)}</p>
       <p>Motivo: ${venda.motivoCancelamento}</p>
-      <p>${devolucoes.length ? `Devolvido ao cliente: ${descreverPorForma(devolucoes)}.` : 'Não houve valor para devolver.'}
+      <p>${devolucoes.length ? `Devolvido ao cliente: ${Componentes.valoresPorForma(devolucoes)}.` : 'Não houve valor para devolver.'}
         ${temProduto && 'Os produtos voltaram ao estoque.'}
-        ${venda.ordemId && `A OS ${Banco.buscar('ordens', venda.ordemId).numero} voltou para Pronto.`}</p>`, 'negativo');
+        ${venda.ordemId && destinoDaOS(venda)}</p>`, 'negativo');
+  }
+
+  /* Ao cancelar a venda de uma OS, o sinal volta a ser só da OS. */
+  const sinalQueFicouNaOS = venda => venda.total - Calculos.somar(Calculos.pagamentosDaVenda(venda.id).map(pagamento => pagamento.valor));
+
+  function destinoDaOS(venda) {
+    const { numero, status } = Banco.buscar('ordens', venda.ordemId);
+    if (status !== 'cancelado') return `A OS ${numero} voltou para Pronto.`;
+    return `A OS ${numero} também foi cancelada${sinalQueFicouNaOS(venda) > 0 ? ', e o sinal dela foi devolvido' : ''}.`;
   }
 
   function cabecalho(venda) {
@@ -353,9 +352,8 @@
 
   function painelDosPagamentos(venda) {
     const pagamentos = Calculos.pagamentosDaVenda(venda.id);
-    /* Ao cancelar a venda de uma OS, o sinal volta a ser só da OS. Sem esta
-       linha, os pagamentos não somariam o total da venda. */
-    const sinalDevolvidoAOS = venda.total - Calculos.somar(pagamentos.map(pagamento => pagamento.valor));
+    /* Sem a linha do sinal, os pagamentos não somariam o total da venda. */
+    const sinalDevolvidoAOS = sinalQueFicouNaOS(venda);
     return html`
       <section class="painel">
         <div class="painel__cabeca"><h2 class="titulo">Pagamento</h2></div>
@@ -422,70 +420,6 @@
   }
 
   /* ----------------------------------------------------------------------
-     Cancelar
-     ---------------------------------------------------------------------- */
-  function abrirCancelamento(id) {
-    const venda = Banco.buscar('vendas', id);
-    let forma = '';   // vazio: do mesmo jeito que pagou
-    Componentes.janela({
-      titulo: `Cancelar a venda ${venda.numero}?`,
-      conteudo: () => html`
-        <div class="pilha">
-          ${devolucao(venda, forma)}
-          ${outrasConsequencias(venda)}
-          ${campo({ nome: 'motivo', rotulo: 'Motivo do cancelamento', obrigatorio: 'Escreva o motivo do cancelamento.', atributos: { maxlength: 200 } })}
-        </div>`,
-      acoes: { 'escolher-forma': alvo => { forma = alvo.dataset.valor; } },
-      botao: 'Cancelar venda', cancelar: 'Voltar', perigo: true,
-      aoEnviar: ({ motivo }) => Operacoes.cancelarVenda(id, { motivo, formaDevolucao: forma }),
-      sucesso: `Venda ${venda.numero} cancelada`
-    });
-  }
-
-  function devolucao(venda, forma) {
-    const { total, pagamentos, sinal } = Calculos.devolucaoPrevista(venda.id);
-    if (!total) return html`<p>Nada a devolver: ${semDevolucao(venda, sinal)}.</p>`;
-    const naForma = forma ? pagamentos.map(pagamento => ({ ...pagamento, forma })) : pagamentos;
-    return html`
-      <div class="pilha pilha--p">
-        <p>Devolver ao cliente</p>
-        <p class="numero-grande">${Dinheiro.formatar(total)}</p>
-        <p class="apoio">${descreverPorForma(naForma)}</p>
-      </div>
-      <div class="campo">
-        <span class="campo__rotulo">Forma da devolução</span>
-        ${Componentes.segmentos({
-          acao: 'escolher-forma', atual: forma, rotulo: 'Forma da devolução',
-          opcoes: { '': 'Como pagou', pix: 'Pix', dinheiro: 'Dinheiro' }
-        })}
-        <p class="campo__erro" data-erro-de="valor" hidden></p>
-      </div>`;
-  }
-
-  function semDevolucao(venda, sinal) {
-    if (!venda.total) return 'esta venda não teve cobrança';
-    return sinal ? 'o cliente só pagou o sinal da OS' : 'o cliente ainda não pagou esta venda';
-  }
-
-  function outrasConsequencias(venda) {
-    const { sinal, fiadoEmAberto } = Calculos.devolucaoPrevista(venda.id);
-    const produtos = Calculos.itensDaVenda(venda.id).filter(item => item.produtoId).map(item => `${item.quantidade} × ${item.nome}`);
-    const os = venda.ordemId && Banco.buscar('ordens', venda.ordemId);
-    const linha = (nomeDoIcone, texto) => html`<li class="com-icone">${icone(nomeDoIcone)}<span>${texto}</span></li>`;
-    return html`
-      <ul class="pilha pilha--p historico-consequencias">
-        ${fiadoEmAberto > 0 && linha('fiado', `O fiado de ${Dinheiro.formatar(fiadoEmAberto)} deixa de ser cobrado.`)}
-        ${produtos.length > 0 && linha('pacote', `Voltam ao estoque: ${emLista.format(produtos)}.`)}
-        ${os && linha('ferramenta', [
-          `A OS ${os.numero} volta para Pronto${produtos.length ? ', com as peças reservadas' : ''}.`,
-          sinal > 0 && ` O sinal de ${Dinheiro.formatar(sinal)} continua nela.`
-        ])}
-        ${venda.comissaoPaga > 0 && linha('dinheiro', `A comissão de ${Dinheiro.formatar(venda.comissaoPaga)} já foi paga e continua nas despesas.`)}
-        ${linha('recibo', 'A venda sai do faturamento e continua no histórico, como cancelada.')}
-      </ul>`;
-  }
-
-  /* ----------------------------------------------------------------------
      Voltar do detalhe para o mesmo lugar da lista. Chegando de outra seção, a
      lista começa limpa: um filtro esquecido faria parecer que faltam vendas.
      ---------------------------------------------------------------------- */
@@ -536,7 +470,7 @@
       imprimir: alvo => Documentos.comprovante(alvo.dataset.id),
       'mandar-mensagem': alvo => Mensagens.abrir({ tipo: 'comprovante', vendaId: alvo.dataset.id }),
       receber: alvo => Dialogos.baixarConta(alvo.dataset.id),
-      cancelar: alvo => abrirCancelamento(alvo.dataset.id)
+      cancelar: alvo => Dialogos.cancelarVenda(alvo.dataset.id)
     }
   });
 })();

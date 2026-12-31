@@ -168,6 +168,21 @@ const Calculos = (() => {
     return { total: venda.total, custo, taxas, lucro, margem: venda.total ? lucro / venda.total : null };
   }
 
+  /* Cada item na hora em que foi vendido, pelo preço cobrado por ele. O desconto
+     dado no total da venda vem separado, em uma linha própria depois dos itens
+     dela: dividido entre eles, uma capa de R$ 30,00 apareceria por R$ 28,93.
+     A soma de "valor" é igual ao faturamento.
+     [{ venda, item, valor }], e no desconto da venda não há "item". */
+  function itensVendidos({ inicio, fim }) {
+    const doPeriodo = Banco.listar('vendas', ({ status, data }) =>
+      status === 'concluida' && Datas.dia(data) >= inicio && Datas.dia(data) <= fim);
+    doPeriodo.sort((a, b) => (a.data === b.data ? a.numero - b.numero : a.data < b.data ? -1 : 1));
+    return doPeriodo.flatMap(venda => {
+      const itens = itensDaVenda(venda.id).map(item => ({ venda, item, valor: item.total + item.descontoRateado }));
+      return venda.desconto > 0 ? [...itens, { venda, item: null, valor: -venda.desconto }] : itens;
+    });
+  }
+
   /* ----------------------------------------------------------------------
      Pedaços: cada venda é cortada em "item × forma de pagamento".
      Uma capinha paga metade no Pix e metade no crédito vira dois pedaços.
@@ -657,19 +672,21 @@ const Calculos = (() => {
   }
 
   /* O que volta para o cliente se a venda for cancelada agora.
-     O sinal fica na OS, porque ela volta para Pronto e continua valendo.
+     O sinal fica na OS, porque ela volta para Pronto e continua valendo. Com
+     cancelarOS, a OS é cancelada junto e o sinal também volta para o cliente.
      { total, sinal, pagamentos: [{ forma, valor }], fiadoEmAberto } */
-  function devolucaoPrevista(vendaId) {
-    const venda = Banco.buscar('vendas', vendaId);
+  function devolucaoPrevista(vendaId, { cancelarOS = false } = {}) {
     const pagos = pagamentosDaVenda(vendaId);
     const contas = Banco.listar('contas', c => c.vendaId === vendaId && c.status !== 'cancelada');
     const recebidosDepois = contas.flatMap(c => Banco.listar('pagamentos', { contaId: c.id, tipo: 'recebimento' }))
       .filter(p => !p.devolvidoEm);
+    const sinais = pagos.filter(p => p.tipo === 'sinal');
     const noAto = pagos.filter(p => p.tipo === 'venda' && p.forma !== 'fiado');
-    const pagamentos = [...noAto, ...recebidosDepois].map(({ id, forma, valor, contaId }) => ({ id, forma, valor, contaId }));
+    const pagamentos = [...(cancelarOS ? sinais : []), ...noAto, ...recebidosDepois]
+      .map(({ id, forma, valor, contaId }) => ({ id, forma, valor, contaId }));
     return {
       total: somar(pagamentos.map(p => p.valor)),
-      sinal: venda.ordemId ? somar(pagos.filter(p => p.tipo === 'sinal').map(p => p.valor)) : 0,
+      sinal: somar(sinais.map(p => p.valor)),
       pagamentos,
       fiadoEmAberto: somar(contas.map(c => conta(c).aberto))
     };
@@ -869,7 +886,7 @@ const Calculos = (() => {
     somar, configuracoes,
     periodo, periodoAnterior, descreverPeriodo,
     ratear, totalizar, completarPagamentos, simularVenda, valorDoDesconto, margem, percentualDaTaxa, valorDaTaxa,
-    itensDaVenda, pagamentosDaVenda, devolucoesDaVenda, contasDaVenda, devolucaoPrevista,
+    itensDaVenda, itensVendidos, pagamentosDaVenda, devolucoesDaVenda, contasDaVenda, devolucaoPrevista,
     resumo, comparar, agrupar, serie, meta,
     ordem, ordemAberta, sinaisDaOrdem, pecasEmFalta,
     produto, estoqueReservado, estoqueDisponivel, estoqueBaixo, estoqueParado, valorEmEstoque,
